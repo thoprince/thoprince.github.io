@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Điện Nước Phòng Trọ</title>
+  <link href="https://jsdelivr.net" rel="stylesheet">
+  <style>
+    body { background-color: #f4f6f9; font-family: system-ui, -apple-system, sans-serif; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .table th { background-color: #0d6efd; color: white; white-space: nowrap; font-size: 0.88rem; }
+    .table td { vertical-align: middle; }
+    input[type="number"] { min-width: 82px; text-align: right; }
+    .total-money { font-weight: bold; color: #d63384; white-space: nowrap; }
+    .bill-box { border: 2px dashed #0d6efd; border-radius: 12px; padding: 20px; background: #fff; }
+    
+    #lockScreen {
+      position: fixed; inset: 0; background: #0d6efd; z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 15px;
+    }
+    .lock-card { max-width: 380px; width: 100%; border-radius: 16px; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Màn hình khóa mật khẩu -->
+<div id="lockScreen" class="d-none">
+  <div class="card lock-card p-4 shadow-lg text-center">
+    <h4 class="fw-bold text-primary mb-2">🔒 KHÓA BẢO MẬT</h4>
+    <p class="text-muted small mb-3">Nhập mật khẩu để truy cập dữ liệu nhà trọ</p>
+    <input type="password" id="unlockInput" class="form-control text-center mb-3" placeholder="Nhập mật khẩu..." onkeyup="if(event.key==='Enter') unlockApp()">
+    <button class="btn btn-primary w-100 fw-semibold" onclick="unlockApp()">Mở khóa</button>
+    <div id="lockError" class="text-danger small mt-2 d-none">Mật khẩu không đúng!</div>
+  </div>
+</div>
+
+<!-- Giao diện chính -->
+<div id="mainApp" class="container-fluid py-4 px-3 px-md-5">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="fw-bold text-primary mb-0">🏠 QUẢN LÝ ĐIỆN NƯỚC NHÀ TRỌ</h3>
+      <small class="text-muted" id="syncStatus">Trạng thái: Đang sẵn sàng</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <input type="month" id="billingMonth" class="form-control" style="width: auto;" onchange="saveLocal()">
+      <button class="btn btn-primary" onclick="pushToGoogleSheet()">☁️ Lưu & Chốt lên Sheet</button>
+      <button class="btn btn-outline-primary" onclick="pullFromGoogleSheet()">🔄 Tải từ Sheet</button>
+      <button class="btn btn-success" onclick="nextMonth()">⏭ Sang tháng mới</button>
+      <button class="btn btn-dark" onclick="lockNow()" title="Khóa màn hình ngay">🔒 Khóa</button>
+    </div>
+  </div>
+
+  <!-- Cài đặt chung -->
+  <div class="card p-3 mb-4">
+    <div class="row g-3">
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Giá Điện (đ/kWh)</label>
+        <input type="number" id="elecPrice" class="form-control form-control-sm" value="3500" onchange="calculateAll()">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Giá Nước (đ/m³)</label>
+        <input type="number" id="waterPrice" class="form-control form-control-sm" value="15000" onchange="calculateAll()">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Mã Ngân hàng</label>
+        <input type="text" id="bankId" class="form-control form-control-sm" placeholder="VD: MB, VCB" value="MB" onchange="saveLocal()">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Số tài khoản nhận tiền</label>
+        <input type="text" id="bankAcc" class="form-control form-control-sm" placeholder="Nhập STK..." onchange="saveLocal()">
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-1">Tên chủ TK (Không dấu)</label>
+        <input type="text" id="bankName" class="form-control form-control-sm" placeholder="NGUYEN VAN A" onchange="saveLocal()">
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small text-muted mb-1">Link Web App Google Sheets</label>
+        <input type="url" id="sheetUrl" class="form-control form-control-sm" placeholder="https://google.com" onchange="saveLocal()">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-muted mb-1">🔑 Mật khẩu khóa trang (Để trống = không khóa)</label>
+        <input type="text" id="appPassword" class="form-control form-control-sm" placeholder="Đặt mật khẩu bảo vệ..." onchange="saveLocal()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Bảng nhập liệu linh hoạt số phòng -->
+  <div class="card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">📋 Danh sách phòng (<span id="roomCount">10</span> phòng)</h6>
+      <button class="btn btn-sm btn-outline-success fw-semibold" onclick="addRoom()">➕ Thêm phòng mới</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover align-middle mb-0">
+        <thead class="text-center">
+          <tr>
+            <th>Tên phòng</th>
+            <th>Khách thuê</th>
+            <th>Tiền phòng</th>
+            <th>Điện cũ</th>
+            <th>Điện mới</th>
+            <th>Tiền điện</th>
+            <th>Nước cũ</th>
+            <th>Nước mới</th>
+            <th>Tiền nước</th>
+            <th>Phí khác</th>
+            <th>TỔNG CỘNG</th>
+            <th>Phiếu QR</th>
+            <th>Trạng thái</th>
+            <th>Xóa</th>
+          </tr>
+        </thead>
+        <tbody id="roomTableBody"></tbody>
+        <tfoot class="table-light fw-bold">
+          <tr>
+            <td colspan="5" class="text-end">TỔNG DOANH THU THÁNG:</td>
+            <td class="text-end text-primary" id="sumElec">0 đ</td>
+            <td colspan="2"></td>
+            <td class="text-end text-info" id="sumWater">0 đ</td>
+            <td class="text-end" id="sumService">0 đ</td>
+            <td class="text-end text-danger fs-6" id="sumTotal">0 đ</td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Phiếu Báo Tiền & QR -->
+<div class="modal fade" id="billModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Phiếu Báo Tiền Trọ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="printArea">
+        <div class="bill-box" id="billContent"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-primary" onclick="copyBillText()">📋 Copy gửi Zalo</button>
+        <button class="btn btn-success" onclick="window.print()">🖨 In / Lưu PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://jsdelivr.net"></script>
+<script>
+  const DEFAULT_SHEET_URL = "https://google.com";
+
+  const STORAGE_KEY = 'nhatro_linhhoat_v4';
+  const SESSION_UNLOCK_KEY = 'nhatro_unlocked';
+  let currentBillText = '';
+
+  let appData = {
+    month: new Date().toISOString().slice(0, 7),
+    elecPrice: 3500,
+    waterPrice: 15000,
+    bankId: 'MB',
+    bankAcc: '',
+    bankName: '',
+    sheetUrl: DEFAULT_SHEET_URL,
+    password: '',
+    rooms: Array.from({ length: 10 }, (_, i) => ({
+      name: `Phòng ${i + 1}`,
+      tenant: '',
+      rent: 2000000,
+      elecOld: 0,
+      elecNew: 0,
+      waterOld: 0,
+      waterNew: 0,
+      service: 50000,
+      paid: false
+    }))
+  };
+
+  async function init() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      appData = { ...appData, ...JSON.parse(saved) };
+    }
+    if (!appData.sheetUrl && DEFAULT_SHEET_URL) {
+      appData.sheetUrl = DEFAULT_SHEET_URL;
+    }
+    syncInputsFromData();
+    checkLockState();
+    renderTable();
+
+    if (appData.sheetUrl) {
+      await pullFromGoogleSheet(true);
+    }
+  }
+
+  function checkLockState() {
+    const lockScreen = document.getElementById('lockScreen');
+    const mainApp = document.getElementById('mainApp');
+    const isUnlocked = sessionStorage.getItem(SESSION_UNLOCK_KEY) === 'true';
+
+    if (appData.password && !isUnlocked) {
+      lockScreen.classList.remove('d-none');
+      mainApp.classList.add('d-none');
+    } else {
+      lockScreen.classList.add('d-none');
+      mainApp.classList.remove('d-none');
+    }
+  }
+
+  function unlockApp() {
+    const input = document.getElementById('unlockInput').value;
+    if (input === appData.password) {
+      sessionStorage.setItem(SESSION_UNLOCK_KEY, 'true');
+      document.getElementById('lockError').classList.add('d-none');
+      document.getElementById('unlockInput').value = '';
+      checkLockState();
+    } else {
+      document.getElementById('lockError').classList.remove('d-none');
+    }
+  }
+
+  function lockNow() {
+    if (!appData.password) {
+      alert('Bạn chưa đặt mật khẩu! Hãy nhập mật khẩu vào ô "🔑 Mật khẩu khóa trang" ở phần cài đặt trước.');
+      document.getElementById('appPassword').focus();
+      return;
+    }
+    sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+    checkLockState();
+  }
+
+  function syncInputsFromData() {
+    document.getElementById('billingMonth').value = appData.month;
+    document.getElementById('elecPrice').value = appData.elecPrice;
+    document.getElementById('waterPrice').value = appData.waterPrice;
+    document.getElementById('bankId').value = appData.bankId || 'MB';
+    document.getElementById('bankAcc').value = appData.bankAcc || '';
+    document.getElementById('bankName').value = appData.bankName || '';
+    document.getElementById('sheetUrl').value = appData.sheetUrl || DEFAULT_SHEET_URL;
+    document.getElementById('appPassword').value = appData.password || '';
+  }
+
+  function saveLocal() {
+    appData.month = document.getElementById('billingMonth').value;
+    appData.elecPrice = Number(document.getElementById('elecPrice').value) || 0;
+    appData.waterPrice = Number(document.getElementById('waterPrice').value) || 0;
+    appData.bankId = document.getElementById('bankId').value.trim();
+    appData.bankAcc = document.getElementById('bankAcc').value.trim();
+    appData.bankName = document.getElementById('bankName').value.trim();
+    appData.sheetUrl = document.getElementById('sheetUrl').value.trim();
+    appData.password = document.getElementById('appPassword').value.trim();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  }
+
+  function formatVND(num) {
+    return num.toLocaleString('vi-VN') + ' đ';
+  }
+
+  function addRoom() {
+    const nextNum = appData.rooms.length + 1;
+    appData.rooms.push({
+      name: `Phòng ${nextNum}`,
+      tenant: '',
+      rent: 2000000,
+      elecOld: 0,
+      elecNew: 0,
+      waterOld: 0,
+      waterNew: 0,
+      service: 50000,
+      paid: false
+    });
+    saveLocal();
+    renderTable();
+  }
+
+  function deleteRoom(idx) {
+    const roomName = appData.rooms[idx].name;
+    if (!confirm(`Bạn có chắc muốn xóa "${roomName}" khỏi danh sách không?`)) return;
+    appData.rooms.splice(idx, 1);
+    saveLocal();
+    renderTable();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('roomTableBody');
+    document.getElementById('roomCount').innerText = appData.rooms.length;
+    tbody.innerHTML = '';
+
+    appData.rooms.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      if (r.paid) tr.classList.add('table-success');
+      tr.innerHTML = `
+        <td><input type="text" class="form-control form-control-sm fw-bold text-center" style="min-width:95px" value="${r.name}" onchange="updateRoom(${idx}, 'name', this.value)"></td>
+        <td><input type="text" class="form-control form-control-sm" style="min-width:110px" placeholder="Tên khách..." value="${r.tenant}" onchange="updateRoom(${idx}, 'tenant', this.value)"></td>
+        <td><input type="number" class="form-control form-control-sm" value="${r.rent}" onchange="updateRoom(${idx}, 'rent', Number(this.value))"></td>
+        <td><input type="number" class="form-control form-control-sm" value="${r.elecOld}" onchange="updateRoom(${idx}, 'elecOld', Number(this.value))"></td>
+        <td><input type="number" class="form-control form-control-sm" value="${r.elecNew}" onchange="updateRoom(${idx}, 'elecNew', Number(this.value))"></td>
+        <td class="text-end text-primary fw-semibold text-nowrap" id="elecCost_${idx}">0 đ</td>
+        <td><input type="number" class="form-control form-control-sm" value="${r.waterOld}" onchange="updateRoom(${idx}, 'waterOld', Number(this.value))"></td>
+        <td><input type="number" class="form-control form-control-sm" value="${r.waterNew}" onchange="updateRoom(${idx}, 'waterNew', Number(this.value))"></td>
+        <td class="text-end text-info fw-semibold text-nowrap" id="waterCost_${idx}">0 đ</td>
+        <td><input type="number" class="form-control form-control-sm" value="${r.service}" onchange="updateRoom(${idx}, 'service', Number(this.value))"></td>
+        <td class="text-end total-money" id="totalCost_${idx}">0 đ</td>
+        <td class="text-center text-nowrap">
+          <button class="btn btn-sm btn-warning fw-semibold" onclick="openBill(${idx})">🧾 Phiếu QR</button>
+        </td>
+        <td class="text-center text-nowrap">
+          <button class="btn btn-sm ${r.paid ? 'btn-success' : 'btn-outline-danger'}" onclick="togglePaid(${idx})">
+            ${r.paid ? '✔ Đã thu' : 'Chưa thu'}
+          </button>
+        </td>
+        <td class="text-center">
+          <button class="btn btn-sm btn-outline-secondary" onclick="deleteRoom(${idx})" title="Xóa phòng này">🗑</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    calculateAll();
+  }
+
+  function updateRoom(idx, field, val) {
+    appData.rooms[idx][field] = val;
+    calculateAll();
+  }
+
+  function togglePaid(idx) {
+    appData.rooms[idx].paid = !appData.rooms[idx].paid;
+    saveLocal();
+    renderTable();
+  }
+
+  function calculateAll() {
+    saveLocal();
+    let sumElec = 0, sumWater = 0, sumService = 0, sumTotal = 0;
+
+    appData.rooms.forEach((r, idx) => {
+      const elecUsed = Math.max(0, r.elecNew - r.elecOld);
+      const waterUsed = Math.max(0, r.waterNew - r.waterOld);
+      const elecCost = elecUsed * appData.elecPrice;
+      const waterCost = waterUsed * appData.waterPrice;
+      const total = r.rent + elecCost + waterCost + r.service;
+
+      sumElec += elecCost;
+      sumWater += waterCost;
+      sumService += r.service;
+      sumTotal += total;
+
+      document.getElementById(`elecCost_${idx}`).innerText = formatVND(elecCost);
+      document.getElementById(`waterCost_${idx}`).innerText = formatVND(waterCost);
+      document.getElementById(`totalCost_${idx}`).innerText = formatVND(total);
+    });
+
+    document.getElementById('sumElec').innerText = formatVND(sumElec);
+    document.getElementById('sumWater').innerText = formatVND(sumWater);
+    document.getElementById('sumService').innerText = formatVND(sumService);
+    document.getElementById('sumTotal').innerText = formatVND(sumTotal);
+  }
+
+  function openBill(idx) {
+    saveLocal();
+    const r = appData.rooms[idx];
+    const elecUsed = Math.max(0, r.elecNew - r.elecOld);
+    const waterUsed = Math.max(0, r.waterNew - r.waterOld);
+    const elecCost = elecUsed * appData.elecPrice;
+    const waterCost = waterUsed * appData.waterPrice;
+    const total = r.rent + elecCost + waterCost + r.service;
+    const note = encodeURIComponent(`TIEN TRO ${r.name.toUpperCase()} THANG ${appData.month}`);
+
+    let qrHtml = '<p class="text-danger small text-center mt-3">⚠️ Nhập Mã ngân hàng & Số tài khoản ở bảng cài đặt để hiện mã QR.</p>';
+    if (appData.bankId && appData.bankAcc) {
+      const qrUrl = `https://vietqr.io{appData.bankId}-${appData.bankAcc}-compact2.png?amount=${total}&addInfo=${note}&accountName=${encodeURIComponent(appData.bankName)}`;
+      qrHtml = `
+        <div class="text-center mt-3">
+          <img src="${qrUrl}" alt="VietQR" style="max-width: 240px; width: 100%;" class="border rounded p-1">
+          <div class="small text-muted mt-1">Quét mã QR để thanh toán chính xác số tiền</div>
+        </div>
+      `;
+    }
+
+    document.getElementById('billContent').innerHTML = `
+      <h5 class="text-center fw-bold text-primary mb-1">PHIẾU BÁO TIỀN PHÒNG</h5>
+      <div class="text-center text-muted small mb-3">Kỳ thanh toán: <b>${appData.month}</b> | <b>${r.name}</b> ${r.tenant ? '(' + r.tenant + ')' : ''}</div>
+      <table class="table table-sm mb-2">
+        <tr><td>1. Tiền thuê phòng:</td><td class="text-end fw-semibold">${formatVND(r.rent)}</td></tr>
+        <tr><td>2. Tiền điện (${r.elecNew} - ${r.elecOld} = ${elecUsed} kWh x ${appData.elecPrice.toLocaleString()}đ):</td><td class="text-end fw-semibold">${formatVND(elecCost)}</td></tr>
+        <tr><td>3. Tiền nước (${r.waterNew} - ${r.waterOld} = ${waterUsed} m³ x ${appData.waterPrice.toLocaleString()}đ):</td><td class="text-end fw-semibold">${formatVND(waterCost)}</td></tr>
+        <tr><td>4. Phí dịch vụ (Rác/WiFi):</td><td class="text-end fw-semibold">${formatVND(r.service)}</td></tr>
+        <tr class="table-warning"><td class="fw-bold">TỔNG CỘNG THANH TOÁN:</td><td class="text-end fw-bold text-danger fs-5">${formatVND(total)}</td></tr>
+      </table>
+      ${qrHtml}
+    `;
+
+    currentBillText = `🏠 PHIẾU BÁO TIỀN TRỌ (${appData.month}) - ${r.name.toUpperCase()} ${r.tenant ? '- ' + r.tenant : ''}\n`
+      + `- Tiền phòng: ${formatVND(r.rent)}\n`
+      + `- Tiền điện (${r.elecOld} -> ${r.elecNew} = ${elecUsed} số): ${formatVND(elecCost)}\n`
+      + `- Tiền nước (${r.waterOld} -> ${r.waterNew} = ${waterUsed} khối): ${formatVND(waterCost)}\n`
+      + `- Phí khác: ${formatVND(r.service)}\n`
+      + `👉 TỔNG CỘNG: ${formatVND(total)}\n`
+      + (appData.bankAcc ? `💳 CK: ${appData.bankId} - ${appData.bankAcc} (${appData.bankName}) | ND: TIEN TRO ${r.name.toUpperCase()} THANG ${appData.month}` : '');
+
+    new bootstrap.Modal(document.getElementById('billModal')).show();
+  }
+
+  function copyBillText() {
+    navigator.clipboard.writeText(currentBillText).then(() => alert('Đã copy nội dung phiếu báo! Bạn có thể dán thẳng vào Zalo cho khách.'));
+  }
+
+  async function pushToGoogleSheet() {
+    saveLocal();
+    if (!appData.sheetUrl) return alert('Vui lòng dán Link Web App Google Sheets vào ô cài đặt trước!');
+    const status = document.getElementById('syncStatus');
+    status.innerText = '⏳ Đang lưu & ghi lịch sử doanh thu lên Google Sheets...';
+    try {
+      await fetch(appData.sheetUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(appData)
+      });
+      status.innerText = '✅ Đã lưu & chốt doanh thu tháng ' + appData.month + ' lúc ' + new Date().toLocaleTimeString('vi-VN');
+    } catch (err) {
+      status.innerText = '❌ Lỗi đồng bộ: ' + err.message;
+    }
+  }
+
+  async function pullFromGoogleSheet(isSilent = false) {
+    saveLocal();
+    if (!appData.sheetUrl) {
+      if (!isSilent) alert('Vui lòng dán Link Web App Google Sheets vào ô cài đặt trước!');
+      return;
+    }
+    const status = document.getElementById('syncStatus');
+    status.innerText = '⏳ Đang đồng bộ dữ liệu từ Google Sheets...';
+    try {
+      const res = await fetch(appData.sheetUrl);
+      const data = await res.json();
+      if (data && data.rooms) {
+        const currentUrl = appData.sheetUrl;
+        appData = { ...appData, ...data, sheetUrl: currentUrl };
+        saveLocal();
+        syncInputsFromData();
+        checkLockState();
+        renderTable();
+        status.innerText = '✅ Đã đồng bộ dữ liệu mới nhất từ Google Sheets!';
+      } else {
+        status.innerText = '⚠️ Google Sheets chưa có dữ liệu.';
+      }
+    } catch (err) {
+      status.innerText = '❌ Không đọc được dữ liệu (Kiểm tra quyền "Anyone" của Apps Script).';
+    }
+  }
+
+  function nextMonth() {
+    if (!confirm('Chốt số MỚI thành số CŨ cho tháng tiếp theo và đặt lại trạng thái "Chưa thu"?')) return;
+    const [y, m] = appData.month.split('-').map(Number);
+    const nextDate = new Date(y, m, 1);
+    const nextMonthStr = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
+    appData.month = nextMonthStr;
+    document.getElementById('billingMonth').value = nextMonthStr;
+
+    appData.rooms.forEach(r => {
+      if (r.elecNew >= r.elecOld) r.elecOld = r.elecNew;
+      if (r.waterNew >= r.waterOld) r.waterOld = r.waterNew;
+      r.paid = false;
+    });
+    saveLocal();
+    renderTable();
+  }
+
+  init();
+</script>
+</body>
+</html>
