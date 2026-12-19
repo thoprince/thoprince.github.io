@@ -1,417 +1,2569 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quản Lý Điện Nước Phòng Trọ</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    body { background-color: #f4f6f9; font-family: system-ui, -apple-system, sans-serif; }
-    .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-    .table th { background-color: #0d6efd; color: white; white-space: nowrap; font-size: 0.88rem; }
-    .table td { vertical-align: middle; }
-    input[type="number"] { min-width: 82px; text-align: right; }
-    .total-money { font-weight: bold; color: #d63384; white-space: nowrap; }
-    .bill-box { border: 2px dashed #0d6efd; border-radius: 12px; padding: 20px; background: #fff; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Quản Lý Nhà Trọ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+:root{
+  --a:#0f6e52; --a2:#34d399;
+  --ok:#0f8a5f; --ok-light:#e7f6ef;
+  --warn:#f59e0b; --warn-light:#fef3e2;
+  --mutbg:#f1f3f5;
+  --bg:#f3f5f4; --card:#ffffff; --ink:#1f2937; --mut:#6b7280; --line:#eceef0;
+  --r:16px; --shadow:0 2px 10px rgba(20,30,25,.06);
+  --mono:'JetBrains Mono',monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#12161a; --card:#1b2127; --ink:#eef1f3; --mut:#9aa5ad; --line:#2a333a;
+  --mutbg:#232b31; --ok-light:#15362b; --warn-light:#3a2a12;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.scroll{flex:1;overflow-y:auto;padding:0 16px 90px}
 
-    @media print {
-      body * { visibility: hidden; }
-      #printArea, #printArea * { visibility: visible; }
-      #printArea { position: absolute; left: 0; top: 0; width: 100%; }
-    }
-  </style>
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px;gap:10px;position:sticky;top:0;background:var(--bg);z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,var(--a),var(--a2));display:grid;place-items:center;flex:none;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.logo svg{width:22px;height:22px}
+.brand h1{font-size:1.18rem;font-weight:800;color:var(--a);line-height:1.1}
+.monthpill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:700;font-size:.86rem;box-shadow:var(--shadow);cursor:pointer;white-space:nowrap}
+.monthpill svg{width:16px;height:16px;color:var(--a)}
+
+/* summary card */
+.summary{position:relative;overflow:hidden;border-radius:20px;padding:20px;margin-bottom:14px;color:#fff;
+  background:linear-gradient(155deg,var(--a),color-mix(in srgb,var(--a) 55%,#000) 85%);box-shadow:0 10px 24px -10px rgba(0,0,0,.4)}
+.summary::after{content:"🏡";position:absolute;right:14px;top:10px;font-size:2.6rem;opacity:.22;filter:blur(.2px)}
+.summary .lbl{display:flex;align-items:center;gap:7px;font-size:.84rem;font-weight:600;opacity:.92}
+.summary .big{font-size:1.95rem;font-weight:800;margin:8px 0 16px;letter-spacing:-.02em;font-family:var(--mono)}
+.summary .row2{display:flex;gap:10px}
+.summary .col{flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px}
+.summary .col .t{font-size:.78rem;opacity:.9;display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.summary .col .v{font-size:1.05rem;font-weight:800;font-family:var(--mono)}
+
+/* list head */
+.listhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.listhead h2{font-size:1.05rem;font-weight:800;display:flex;align-items:center;gap:8px}
+.countbadge{background:var(--mutbg);color:var(--mut);border-radius:20px;padding:1px 9px;font-size:.78rem;font-weight:700}
+.addbtn{color:var(--a);font-weight:700;font-size:.88rem;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:4px}
+
+.search{position:relative;margin-bottom:12px}
+.search input{width:100%;padding:11px 14px 11px 38px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--mut)}
+
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{background:none;border:0;padding:8px 2px 10px;font-weight:700;color:var(--mut);cursor:pointer;white-space:nowrap;position:relative;font-size:.92rem}
+.tab.on{color:var(--a)}
+.tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--a);border-radius:2px}
+
+.room-list{display:flex;flex-direction:column;gap:10px}
+.room{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;box-shadow:var(--shadow);transition:transform .12s}
+.room:active{transform:scale(.98)}
+.room .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--mutbg);color:var(--mut);font-family:var(--mono);font-weight:800;font-size:.92rem}
+.room.st-paid .ic{background:var(--ok-light);color:var(--ok)}
+.room.st-unpaid .ic{background:var(--warn-light);color:var(--warn)}
+.room .inf{flex:1;min-width:0}
+.room .inf b{display:block;font-size:1rem;font-weight:800}
+.room .inf span{display:block;color:var(--mut);font-size:.84rem;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{border-radius:20px;padding:4px 10px;font-size:.76rem;font-weight:800;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.empty{background:var(--mutbg);color:var(--mut)}
+.pill.unpaid{background:var(--warn-light);color:var(--warn)}
+.pill.paid{background:var(--ok-light);color:var(--ok)}
+.room .chev{width:18px;height:18px;color:var(--mut);flex:none}
+.room.locked .inf b::after{content:" 🔒";font-size:.78rem}
+.empty-state{text-align:center;padding:40px 10px;color:var(--mut)}
+.empty-state div:first-child{font-size:2.2rem;margin-bottom:8px}
+
+/* bottom nav */
+.bottomnav{display:flex;border-top:1px solid var(--line);background:var(--card);position:sticky;bottom:0;max-width:480px;margin:0 auto;width:100%}
+.navbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:none;border:0;color:var(--mut);cursor:pointer;font-size:.72rem;font-weight:700}
+.navbtn svg{width:21px;height:21px}
+.navbtn.on{color:var(--a)}
+
+/* generic */
+.view{display:none}
+.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h3{font-size:1rem;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:var(--mut);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.field input:disabled,.field select:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:var(--mutbg);cursor:not-allowed}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;box-shadow:var(--shadow)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;border-color:transparent}
+.btn.danger{color:#dc2626;border-color:#f3c9c9}
+.btn.sm{width:auto;padding:8px 12px;font-size:.86rem}
+.btn.xs{width:auto;padding:7px 10px;font-size:.78rem;flex:1}
+.btnrow{display:flex;gap:10px;margin-bottom:10px}
+.btnrow5{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.sw{position:relative;width:44px;height:25px;background:var(--line);border-radius:20px;cursor:pointer;flex:none;transition:.2s}
+.sw.on{background:var(--a)}
+.sw i{position:absolute;top:2px;left:2px;width:21px;height:21px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on i{left:21px}
+.sw.disabled{opacity:.5;pointer-events:none}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.kpi .t{font-size:.78rem;color:var(--mut);font-weight:700;margin-bottom:5px}
+.kpi .v{font-size:1.15rem;font-weight:800;font-family:var(--mono)}
+.hint{color:var(--mut);font-size:.82rem;margin:0 0 10px;line-height:1.5}
+
+/* money input with +/- stepper */
+.money-wrap{display:flex;gap:6px;align-items:stretch}
+.money-wrap input{flex:1;min-width:0}
+.stepcol{display:flex;flex-direction:column;gap:2px;flex:none}
+.stepbtn{width:30px;height:18px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;color:var(--a);line-height:1}
+.stepbtn:active{background:var(--mutbg)}
+
+/* sheet / modal */
+.overlay{position:fixed;inset:0;background:rgba(10,15,12,.45);display:none;align-items:flex-end;justify-content:center;z-index:100}
+.overlay.on{display:flex}
+.overlay.center{align-items:center;padding:16px}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;max-height:92vh;overflow-y:auto;animation:up .22s ease}
+.overlay.center .sheet{border-radius:18px;max-height:88vh}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet .shd{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px;position:sticky;top:0;background:var(--card);z-index:2;gap:8px}
+.sheet .shd h3{font-size:1.08rem;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet .sbody{padding:0 16px 20px}
+.xbtn{width:30px;height:30px;border-radius:50%;background:var(--mutbg);border:0;display:grid;place-items:center;cursor:pointer;color:var(--mut);flex:none}
+.sec-title{font-size:.84rem;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 10px;display:flex;align-items:center;gap:6px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:30px;font-size:.88rem;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}
+.toast.on{opacity:1;bottom:110px}
+.months-hist{display:flex;flex-direction:column;gap:8px}
+.mh-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:.88rem}
+.mh-row b{font-weight:800;font-family:var(--mono)}
+.file-in{display:none}
+hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
+
+/* extra items editor (misc only) */
+.extra-row{display:grid;grid-template-columns:1.6fr .9fr auto;gap:6px;margin-bottom:8px;align-items:center}
+.extra-row input{padding:8px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:.84rem;width:100%}
+.ex-del{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:#dc2626;cursor:pointer;flex:none}
+.ex-empty{color:var(--mut);font-size:.84rem;padding:6px 0 10px}
+.quickadd{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px dashed var(--line);background:var(--bg);border-radius:20px;padding:6px 12px;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--a)}
+
+/* swatches */
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.swatch{width:38px;height:38px;border-radius:50%;cursor:pointer;border:3px solid transparent;position:relative;flex:none}
+.swatch.on{border-color:var(--ink)}
+.swatch.on::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.9rem;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+
+/* invoice */
+.invoice-card{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+.inv-head{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;padding:18px 86px 18px 18px;position:relative;overflow:hidden}
+.inv-head::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.08)}
+.inv-house{font-size:1.05rem;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.inv-sub{font-size:.68rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;opacity:.85;margin:7px 0 3px}
+.inv-title{font-size:1.1rem;font-weight:800;text-transform:uppercase;line-height:1.25}
+.inv-tenant{font-weight:700;margin-top:6px;font-size:.92rem}
+.inv-badge{position:absolute;right:14px;top:14px;background:#fff;border-radius:12px;padding:6px 10px;text-align:center;color:var(--a);box-shadow:0 6px 14px rgba(0,0,0,.18)}
+.inv-badge small{display:block;font-size:.58rem;font-weight:800;letter-spacing:.1em}
+.inv-badge b{display:block;font-size:1.25rem;font-weight:900;font-family:var(--mono)}
+.inv-table{width:100%;border-collapse:collapse;font-size:.78rem}
+.inv-table th{font-size:.6rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);text-align:right;padding:8px 8px;font-weight:800}
+.inv-table th:first-child,.inv-table td:first-child{text-align:left}
+.inv-table td{padding:8px 8px;vertical-align:top}
+.inv-table tr:nth-child(even){background:var(--bg)}
+.inv-table .lbl{font-weight:800}
+.inv-table .note{display:block;color:var(--mut);font-weight:500;font-size:.72rem;margin-top:1px}
+.inv-table .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.inv-table .neg{color:#dc2626}
+.inv-total{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;display:flex;justify-content:space-between;align-items:center;padding:13px 16px;font-weight:800;margin:0 12px 12px;border-radius:12px;font-size:.88rem}
+.inv-total b{font-size:1.15rem;font-family:var(--mono)}
+.inv-pay{display:flex;gap:12px;margin:0 12px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;align-items:flex-start}
+.inv-pay img.inv-qr{border-radius:8px;border:1px solid var(--line);background:#fff;flex:none;width:110px;height:110px;object-fit:contain;image-rendering:pixelated}
+.inv-pay-info{min-width:0;flex:1}
+.inv-pay-info b.hd{display:block;color:var(--a);font-weight:800;text-transform:uppercase;font-size:.76rem;letter-spacing:.03em;margin-bottom:7px}
+.inv-pay-row{margin-bottom:5px}
+.inv-pay-row span{display:block;color:var(--mut);font-size:.66rem}
+.inv-pay-row b{font-weight:800;font-size:.84rem;word-break:break-word}
+.inv-foot{margin:0 12px 12px;padding:9px 12px;border:1px solid #f3c988;background:#fef3e2;color:#92400e;border-radius:10px;text-align:center;font-weight:800;font-size:.76rem}
+:root[data-theme="dark"] .inv-foot{background:#3a2a12;border-color:#5a3d16;color:#fcd9a0}
+.inv-actions{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.zrow{margin:0 0 10px}
+.zbtn{width:100%;display:flex;align-items:center;gap:.8rem;border:0;cursor:pointer;color:#fff;padding:.7rem .95rem;border-radius:1rem;text-align:left;font-family:inherit;transition:.15s;
+  background:linear-gradient(135deg,#0068ff,#1aa3ff);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #0050c4,0 14px 24px -12px #0068ff}
+.zbtn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.zbtn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 0 #0050c4}
+.zbtn.warn{background:linear-gradient(135deg,#d97706,#f59e0b);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #a75a04,0 14px 24px -12px #d97706}
+.zi{background:#fff;color:#0068ff;font-weight:900;border-radius:.75rem;padding:.5rem .6rem;font-size:.88rem;letter-spacing:-.02em;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.zbtn.warn .zi{color:#b45309}
+.zbtn.ok{background:linear-gradient(135deg,#15803d,#22c55e);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #0f5c2c,0 14px 24px -12px #15803d}
+.zbtn.ok .zi{color:#15803d}
+.zt{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3;min-width:0}.zt b{font-size:1.02rem;font-weight:900;text-transform:uppercase;letter-spacing:.02em}.zt small{font-size:.8rem;opacity:.95;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.za{font-size:1.25rem;flex:none}
+
+/* ===== Giao diện: font, cỡ chữ, độ đậm ===== */
+html{font-size:var(--fs,16px)}
+body,button,input,select,textarea{font-family:var(--ff,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}
+html[data-fw] body *{font-weight:var(--fw-body)}
+html[data-fw] body :is(b,strong,h1,h2,h3,.btn,button,.tab,.pill,.big,.v,.inv-total,.inv-house,.inv-title,.zt b,th,.lbl,.room .inf b,.sec-title,.monthpill,.addbtn,.navbtn,.mh-row b){font-weight:var(--fw-head)}
+.lk-preview{margin:6px 0 14px;padding:14px 16px;border:1px dashed var(--a);border-radius:14px;background:var(--mutbg)}
+.lk-preview small{display:block;color:var(--mut);font-size:.72rem;letter-spacing:.08em;margin-bottom:6px}
+.lk-preview b{font-size:1.15rem}
+select{cursor:pointer}
+
+/* ===== Phong cách giao diện (Kiểu trình bày) ===== */
+html[data-style="3d"]{--shadow:0 5px 0 color-mix(in srgb,var(--ink) 13%,transparent),0 16px 26px -14px rgba(0,0,0,.4);--r:18px}
+html[data-style="3d"] .btn:not(.pri):not(.danger){box-shadow:0 4px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+html[data-style="3d"] .btn.pri{box-shadow:0 4px 0 color-mix(in srgb,var(--a) 60%,#000),0 12px 20px -10px var(--a)}
+html[data-style="3d"] .btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+html[data-style="3d"] .summary{box-shadow:0 9px 0 color-mix(in srgb,var(--a) 50%,#000),0 22px 30px -14px rgba(0,0,0,.55)}
+html[data-style="3d"] .room:active{transform:translateY(3px)}
+
+html[data-style="crystal"]{--shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -10px 22px color-mix(in srgb,var(--a) 9%,transparent),0 12px 28px -14px color-mix(in srgb,var(--a) 60%,transparent);--r:20px}
+html[data-style="crystal"] body{background:linear-gradient(160deg,color-mix(in srgb,var(--a) 10%,var(--bg)),var(--bg) 45%,color-mix(in srgb,var(--a2) 14%,var(--bg)))}
+html[data-style="crystal"] :is(.card,.kpi,.room,.sheet,.monthpill,.btn:not(.pri)){background:linear-gradient(150deg,color-mix(in srgb,var(--card) 92%,#fff),color-mix(in srgb,var(--card) 62%,transparent));border-color:color-mix(in srgb,#fff 70%,var(--line))}
+html[data-style="crystal"] .summary{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -14px 26px rgba(255,255,255,.08),0 18px 34px -14px var(--a)}
+html[data-style="crystal"] .btn.pri{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 10px 20px -10px var(--a)}
+html[data-theme="dark"][data-style="crystal"]{--shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -10px 22px color-mix(in srgb,var(--a) 14%,transparent),0 12px 28px -14px #000}
+
+html[data-style="neon"]{--shadow:0 0 0 1px color-mix(in srgb,var(--a) 55%,transparent),0 0 18px color-mix(in srgb,var(--a) 40%,transparent),inset 0 0 14px color-mix(in srgb,var(--a) 10%,transparent);--r:14px}
+html[data-style="neon"] :is(.card,.kpi,.room,.sheet,.monthpill,.btn){border-color:var(--a)}
+html[data-style="neon"] :is(.card h3,.brand h1,.listhead h2,.big,.v){text-shadow:0 0 10px color-mix(in srgb,var(--a) 55%,transparent)}
+html[data-style="neon"] .btn.pri,html[data-style="neon"] .summary{box-shadow:0 0 22px color-mix(in srgb,var(--a) 70%,transparent),inset 0 0 18px rgba(255,255,255,.18)}
+html[data-theme="dark"][data-style="neon"] body{background:radial-gradient(circle at 20% 0,color-mix(in srgb,var(--a) 22%,#05080a),#05080a 60%)}
+
+html[data-style="float"]{--shadow:0 22px 44px -18px rgba(0,0,0,.38),0 3px 8px rgba(0,0,0,.06);--r:22px}
+html[data-style="float"] :is(.card,.kpi,.room){border-color:transparent}
+html[data-style="float"] :is(.room,.kpi,.btn){transition:transform .18s,box-shadow .18s}
+html[data-style="float"] :is(.room,.kpi):hover{transform:translateY(-5px);box-shadow:0 30px 50px -18px rgba(0,0,0,.45)}
+
+html[data-style="glass"] body{background:linear-gradient(135deg,color-mix(in srgb,var(--a) 28%,var(--bg)),var(--bg) 40%,color-mix(in srgb,var(--a2) 30%,var(--bg))) fixed}
+html[data-style="glass"] .app,html[data-style="glass"] .topbar{background:transparent}
+html[data-style="glass"]{--shadow:0 8px 30px -10px rgba(0,0,0,.25);--r:20px}
+html[data-style="glass"] :is(.card,.kpi,.room,.monthpill,.btn:not(.pri),.search input){background:color-mix(in srgb,var(--card) 52%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border-color:color-mix(in srgb,#fff 55%,transparent)}
+html[data-style="glass"] .sheet,html[data-style="glass"] .bottomnav{background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+
+html[data-style="soft"]{--shadow:7px 7px 16px color-mix(in srgb,#000 14%,transparent),-7px -7px 16px rgba(255,255,255,.85);--r:20px}
+html[data-theme="dark"][data-style="soft"]{--shadow:7px 7px 16px rgba(0,0,0,.55),-6px -6px 14px rgba(255,255,255,.04)}
+html[data-style="soft"] :is(.card,.kpi,.room,.monthpill,.btn,.search input){border-color:transparent}
+html[data-style="soft"] .field :is(input,select,textarea){box-shadow:inset 3px 3px 7px color-mix(in srgb,#000 12%,transparent),inset -3px -3px 7px rgba(255,255,255,.7);border-color:transparent}
+
+html[data-style="clay"]{--shadow:inset -6px -6px 12px rgba(0,0,0,.07),inset 6px 6px 12px rgba(255,255,255,.65),0 12px 22px -10px rgba(0,0,0,.28);--r:28px}
+html[data-theme="dark"][data-style="clay"]{--shadow:inset -6px -6px 12px rgba(0,0,0,.35),inset 6px 6px 12px rgba(255,255,255,.06),0 12px 22px -10px #000}
+html[data-style="clay"] :is(.btn,.room,.kpi,.monthpill,.field input,.field select){border-radius:22px}
+html[data-style="clay"] .btn:active{transform:scale(.97)}
+
+html[data-style="minimal"]{--shadow:none;--r:8px}
+html[data-style="minimal"] :is(.card,.kpi,.room,.btn,.monthpill,.field input,.field select,.search input){border-radius:8px}
+html[data-style="minimal"] .summary{box-shadow:none;border-radius:10px}
+
+/* ===== Kiểu hóa đơn ===== */
+html[data-inv="classic"] .invoice-card{border:2px solid var(--a);border-radius:10px}
+html[data-inv="classic"] .inv-head{background:var(--card);color:var(--a);border-bottom:4px double var(--a)}
+html[data-inv="classic"] .inv-head::after{display:none}
+html[data-inv="classic"] .inv-badge{box-shadow:none;border:2px solid var(--a)}
+html[data-inv="classic"] .inv-table th{border-bottom:1px solid var(--a);color:var(--a)}
+html[data-inv="classic"] .inv-total{background:none;color:var(--a);border:2px solid var(--a);border-radius:8px}
+html[data-inv="classic"] .inv-table tr:nth-child(even){background:none}
+html[data-inv="minimal"] .invoice-card{border-radius:6px;box-shadow:none}
+html[data-inv="minimal"] .inv-head{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+html[data-inv="minimal"] .inv-head::after{display:none}
+html[data-inv="minimal"] .inv-badge{box-shadow:none;border:1px solid var(--line)}
+html[data-inv="minimal"] .inv-table tr:nth-child(even){background:none}
+html[data-inv="minimal"] .inv-table tr{border-bottom:1px solid var(--line)}
+html[data-inv="minimal"] .inv-total{background:var(--mutbg);color:var(--ink)}
+html[data-inv="minimal"] .inv-total b{color:var(--a)}
+html[data-inv="receipt"] .invoice-card{background:#fffef6;color:#111;font-family:var(--mono);border:2px dashed #888;border-radius:4px;box-shadow:none}
+html[data-inv="receipt"] .inv-head{background:none;color:#111;text-align:center;padding:16px 16px 12px;border-bottom:2px dashed #888}
+html[data-inv="receipt"] .inv-head::after{display:none}
+html[data-inv="receipt"] .inv-badge{position:static;display:inline-block;margin-top:8px;box-shadow:none;border:1px solid #111;color:#111;border-radius:4px}
+html[data-inv="receipt"] .inv-table tr:nth-child(even){background:none}
+html[data-inv="receipt"] .inv-table th,html[data-inv="receipt"] .inv-table .note{color:#555}
+html[data-inv="receipt"] .inv-table td{border-bottom:1px dotted #aaa}
+html[data-inv="receipt"] .inv-total{background:none;color:#111;border-top:2px dashed #888;border-bottom:2px dashed #888;border-radius:0;margin-left:0;margin-right:0}
+html[data-inv="receipt"] .inv-pay{border-color:#aaa;border-style:dashed}
+html[data-inv="receipt"] .inv-pay-row span{color:#555}
+html[data-inv="receipt"] .inv-pay-info b.hd{color:#111}
+
+.mh-total{background:var(--a);color:#fff;margin-top:4px}
+.mh-total b{color:#fff}
+.chartbox{position:relative;height:250px;width:100%}
+.chartbox.sm{height:230px}
+.card,.kpi,.summary{min-width:0}
+.btnrow .btn{min-width:0}
+
+/* ===== Responsive: điện thoại (mặc định) → tablet → laptop/PC ===== */
+@media (max-width:360px){
+  .scroll{padding:0 10px 90px}
+  .summary .big{font-size:1.6rem}
+  .grid3{grid-template-columns:1fr 1fr}
+  .btnrow{flex-wrap:wrap}
+}
+@media (min-width:700px){
+  .app{max-width:860px;box-shadow:0 0 0 1px var(--line)}
+  .bottomnav{max-width:860px}
+  .scroll{padding:0 24px 96px}
+  .topbar{padding:18px 24px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .room-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  #view-reports.on{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-items:start}
+  #view-reports.on>.kpis{grid-column:1/-1;margin-bottom:0}
+  #view-reports.on>.card{margin-bottom:0}
+  #view-reports.on>.card:last-child,#view-reports.on>.card.wide{grid-column:1/-1}
+  #view-settings.on{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-items:start}
+  #view-settings.on>.card{margin-bottom:0}
+  .overlay{align-items:center;padding:20px}
+  .sheet{max-width:560px;border-radius:20px;max-height:90vh}
+  .toast,.toast.on{bottom:96px}
+}
+@media (min-width:1100px){
+  .app{max-width:1180px}
+  .bottomnav{max-width:1180px}
+  .scroll{padding:0 32px 100px}
+  .room-list{grid-template-columns:repeat(3,1fr)}
+  #view-reports.on{grid-template-columns:repeat(3,1fr)}
+  #view-reports.on>.card.wide{grid-column:span 2}
+  #view-reports.on>.card:last-child{grid-column:1/-1}
+  #view-settings.on{grid-template-columns:repeat(3,1fr)}
+  .summary .big{font-size:2.3rem}
+  .sheet{max-width:620px}
+}
+@media (hover:hover){ .room:hover{box-shadow:0 8px 20px -10px rgba(0,0,0,.25);transform:translateY(-1px)} }
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;width:100%}
+}
+
+/* ===== thanh nút Giao diện / Ngôn ngữ ===== */
+.topbar{flex-wrap:wrap}
+.tbtns{display:flex;gap:8px;align-items:center;margin-left:auto}
+.topbar .monthpill{margin-left:0}
+.pop{position:relative}
+.tpill{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:800;font-size:.84rem;color:var(--a);box-shadow:var(--shadow);cursor:pointer;white-space:nowrap}
+.tpill .ti{font-size:1rem}
+.tpill .car{font-size:.7rem;opacity:.7}
+.lbadge{display:inline-block;background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;border-radius:8px;padding:2px 7px;font-size:.72rem;font-weight:900;letter-spacing:.02em}
+.popmenu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:250px;max-width:86vw;max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 18px 40px -12px rgba(0,0,0,.4);z-index:90}
+.popmenu.on{display:block}
+.popitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;border-radius:12px;cursor:pointer;font-weight:800;font-size:.92rem;color:var(--ink);text-align:left}
+.popitem:hover,.popitem.on{background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a)}
+.popitem .ck{margin-left:auto;font-weight:900}
+.popsep{font-size:.7rem;font-weight:800;color:var(--mut);letter-spacing:.08em;padding:8px 12px 4px;text-transform:uppercase}
+@media (max-width:520px){
+  .tpill .tt,.tpill .car{display:none}
+  .tpill{padding:9px 10px}
+  .brand h1{font-size:1rem}
+  .popmenu{position:fixed;left:10px;right:10px;top:64px;max-width:none}
+}
+
+/* ===== thêm phong cách ===== */
+html[data-style="aurora"] body{background:radial-gradient(60% 45% at 12% 8%,color-mix(in srgb,var(--a2) 38%,transparent),transparent),radial-gradient(55% 50% at 92% 18%,color-mix(in srgb,var(--a) 36%,transparent),transparent),radial-gradient(50% 40% at 50% 100%,color-mix(in srgb,var(--a2) 22%,transparent),transparent),var(--bg) fixed}
+html[data-style="aurora"] .app,html[data-style="aurora"] .topbar{background:transparent}
+html[data-style="aurora"]{--shadow:0 10px 34px -12px color-mix(in srgb,var(--a) 55%,transparent);--r:22px}
+html[data-style="aurora"] :is(.card,.kpi,.room,.monthpill,.tpill,.btn:not(.pri),.search input){background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:color-mix(in srgb,var(--a2) 35%,transparent)}
+html[data-style="aurora"] .bottomnav,html[data-style="aurora"] .sheet{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-style="paper"]:not([data-theme="dark"]){--bg:#f4ecd9;--card:#fffaf0;--line:#e3d5b8;--mutbg:#efe4cb;--ink:#3b2f1e;--mut:#8a7757}
+html[data-style="paper"]{--shadow:1px 2px 0 rgba(0,0,0,.08),4px 8px 16px -8px rgba(90,60,20,.35);--r:6px}
+html[data-style="paper"] :is(.card,.kpi,.room,.btn,.monthpill,.tpill,.field input,.field select,.search input){border-radius:5px}
+html[data-style="paper"] body{background-image:repeating-linear-gradient(0deg,transparent 0 27px,rgba(120,90,40,.07) 27px 28px)}
+html[data-style="3d"] .tpill,html[data-style="crystal"] .tpill,html[data-style="soft"] .tpill{box-shadow:var(--shadow)}
+
+/* ===== thêm kiểu hóa đơn ===== */
+html[data-inv="elegant"] .invoice-card{font-family:Georgia,'Merriweather',serif;border:1px solid var(--a);border-radius:4px;box-shadow:none}
+html[data-inv="elegant"] .inv-head{background:var(--card);color:var(--ink);text-align:center;padding:20px 16px 14px;border-bottom:1px solid var(--a)}
+html[data-inv="elegant"] .inv-head::after{display:none}
+html[data-inv="elegant"] .inv-house{color:var(--a);letter-spacing:.2em}
+html[data-inv="elegant"] .inv-title{font-weight:600;font-style:italic;text-transform:none;font-size:1.2rem}
+html[data-inv="elegant"] .inv-badge{position:static;display:inline-block;margin-top:10px;box-shadow:none;border:1px solid var(--a);border-radius:2px}
+html[data-inv="elegant"] .inv-table th{border-bottom:1px solid var(--a);color:var(--a)}
+html[data-inv="elegant"] .inv-table tr:nth-child(even){background:none}
+html[data-inv="elegant"] .inv-total{background:var(--card);color:var(--a);border:3px double var(--a);border-radius:2px}
+html[data-inv="stripe"] .invoice-card{border-left:9px solid var(--a);border-radius:12px}
+html[data-inv="stripe"] .inv-head{background:var(--card);color:var(--ink)}
+html[data-inv="stripe"] .inv-head::after{display:none}
+html[data-inv="stripe"] .inv-house{color:var(--a)}
+html[data-inv="stripe"] .inv-badge{background:var(--a);color:#fff;box-shadow:none}
+html[data-inv="stripe"] .inv-badge small,html[data-inv="stripe"] .inv-badge b{color:#fff}
+html[data-inv="stripe"] .inv-table tr:nth-child(even){background:color-mix(in srgb,var(--a) 7%,transparent)}
+html[data-inv="bold"] .inv-head{background:#111827;color:#fff}
+html[data-inv="bold"] .inv-head::after{background:color-mix(in srgb,var(--a2) 30%,transparent)}
+html[data-inv="bold"] .inv-badge{background:var(--a2);color:#111}
+html[data-inv="bold"] .inv-badge small,html[data-inv="bold"] .inv-badge b{color:#111}
+html[data-inv="bold"] .inv-table th{background:#111827;color:#fff}
+html[data-inv="bold"] .inv-total{background:#111827;color:#fff}
+html[data-inv="bold"] .inv-total b{color:var(--a2);font-size:1.45rem}
+
+/* ===== hộp thoại đọc chỉ số ===== */
+.mtr-opts{display:grid;gap:10px;margin:6px 0 12px}
+.mtr-opt{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+.mtr-opt:hover{border-color:var(--a)}
+.mtr-opt .mi{font-size:1.9rem;flex:none;width:46px;text-align:center}
+.mtr-opt b{display:block;font-size:1rem}
+.mtr-opt small{color:var(--mut);font-size:.8rem}
+.mtr-video{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.mtr-video video,.mtr-video img{width:100%;height:100%;object-fit:cover;display:block}
+.mtr-frame{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid #22c55e;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+.mtr-big{font-size:2rem;font-weight:900;font-family:var(--mono);text-align:center;letter-spacing:.04em}
+.mtr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.mtr-mic{width:92px;height:92px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;font-size:2.4rem;cursor:pointer;box-shadow:0 10px 24px -8px var(--a);display:block;margin:14px auto}
+.mtr-mic.rec{animation:pulse 1s infinite;background:linear-gradient(135deg,#dc2626,#f97316)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}100%{box-shadow:0 0 0 22px rgba(220,38,38,0)}}
+
+</style>
 </head>
 <body>
+<div class="app">
 
-<!-- Giao diện chính -->
-<div id="mainApp" class="container-fluid py-4 px-3 px-md-5">
-  <!-- Header -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-    <div>
-      <h3 class="fw-bold text-primary mb-0">🏠 QUẢN LÝ ĐIỆN NƯỚC NHÀ TRỌ</h3>
-      <small class="text-muted" id="syncStatus">Trạng thái: Đang sẵn sàng</small>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo" id="homeBtn" role="button" tabindex="0" title="Về trang chủ" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1v-9"/></svg></div>
+      <h1 id="houseName">QUẢN LÝ NHÀ TRỌ</h1>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-      <input type="month" id="billingMonth" class="form-control" style="width: auto;" onchange="saveLocal()">
-      <button class="btn btn-primary" onclick="pushToGoogleSheet()">☁️ Lưu & Chốt lên Sheet</button>
-      <button class="btn btn-outline-primary" onclick="pullFromGoogleSheet()">🔄 Tải từ Sheet</button>
-      <button class="btn btn-success" onclick="nextMonth()">⏭ Sang tháng mới</button>
-    </div>
-  </div>
-
-  <!-- Cài đặt chung -->
-  <div class="card p-3 mb-4">
-    <div class="row g-3">
-      <div class="col-6 col-md-2">
-        <label class="form-label small text-muted mb-1">Giá Điện (đ/kWh)</label>
-        <input type="number" id="elecPrice" class="form-control form-control-sm" value="3500" onchange="calculateAll()">
+    <div class="tbtns">
+      <div class="pop">
+        <button class="tpill" id="stylePillBtn"><span class="ti">🎨</span><span data-i18n="tb.style" class="tt">Giao diện</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="width:11px;height:11px"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="popmenu" id="stylePopMenu"></div>
       </div>
-      <div class="col-6 col-md-2">
-        <label class="form-label small text-muted mb-1">Giá Nước (đ/m³)</label>
-        <input type="number" id="waterPrice" class="form-control form-control-sm" value="15000" onchange="calculateAll()">
+      <div class="pop">
+        <button class="tpill" id="langPillBtn"><span class="ti">🌐</span><span class="lbadge" id="langPillCode">VI</span><span class="tt" id="langPillName">Tiếng Việt</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="width:11px;height:11px"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="popmenu" id="langPopMenu"></div>
       </div>
-      <div class="col-6 col-md-2">
-        <label class="form-label small text-muted mb-1">Mã Ngân hàng</label>
-        <input type="text" id="bankId" class="form-control form-control-sm" placeholder="VD: MB, VCB" value="MB" onchange="saveLocal()">
-      </div>
-      <div class="col-6 col-md-3">
-        <label class="form-label small text-muted mb-1">Số tài khoản nhận tiền</label>
-        <input type="text" id="bankAcc" class="form-control form-control-sm" placeholder="Nhập STK..." onchange="saveLocal()">
-      </div>
-      <div class="col-12 col-md-3">
-        <label class="form-label small text-muted mb-1">Tên chủ TK (Không dấu)</label>
-        <input type="text" id="bankName" class="form-control form-control-sm" placeholder="NGUYEN VAN A" onchange="saveLocal()">
-      </div>
-      <div class="col-md-12">
-        <label class="form-label small text-muted mb-1">Link Web App Google Sheets</label>
-        <input type="url" id="sheetUrl" class="form-control form-control-sm" placeholder="https://script.google.com/macros/s/..." onchange="saveLocal()">
-      </div>
+      <button class="monthpill" id="monthBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span id="monthLabel">Tháng 12/2026</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="width:12px;height:12px"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
     </div>
   </div>
 
-  <!-- Bảng nhập liệu linh hoạt số phòng -->
-  <div class="card p-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h6 class="fw-bold mb-0">📋 Danh sách phòng (<span id="roomCount">10</span> phòng)</h6>
-      <button class="btn btn-sm btn-outline-success fw-semibold" onclick="addRoom()">➕ Thêm phòng mới</button>
-    </div>
+  <div class="scroll">
 
-    <div class="table-responsive">
-      <table class="table table-bordered table-hover align-middle mb-0">
-        <thead class="text-center">
-          <tr>
-            <th>Tên phòng</th>
-            <th>Khách thuê</th>
-            <th>Tiền phòng</th>
-            <th>Điện cũ</th>
-            <th>Điện mới</th>
-            <th>Tiền điện</th>
-            <th>Nước cũ</th>
-            <th>Nước mới</th>
-            <th>Tiền nước</th>
-            <th>Phí khác</th>
-            <th>TỔNG CỘNG</th>
-            <th>Phiếu QR</th>
-            <th>Trạng thái</th>
-            <th>Xóa</th>
-          </tr>
-        </thead>
-        <tbody id="roomTableBody"></tbody>
-        <tfoot class="table-light fw-bold">
-          <tr>
-            <td colspan="5" class="text-end">TỔNG DOANH THU THÁNG:</td>
-            <td class="text-end text-primary" id="sumElec">0 đ</td>
-            <td colspan="2"></td>
-            <td class="text-end text-info" id="sumWater">0 đ</td>
-            <td class="text-end" id="sumService">0 đ</td>
-            <td class="text-end text-danger fs-6" id="sumTotal">0 đ</td>
-            <td colspan="3"></td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Phiếu Báo Tiền & QR -->
-<div class="modal fade" id="billModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold">Phiếu Báo Tiền Trọ</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body" id="printArea">
-        <div class="bill-box" id="billContent"></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline-primary" onclick="copyBillText()">📋 Copy gửi Zalo</button>
-        <button class="btn btn-success" onclick="window.print()">🖨 In / Lưu PDF</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-  const DEFAULT_SHEET_URL = "";
-
-  const STORAGE_KEY = 'nhatro_linhhoat_v4';
-  let currentBillText = '';
-
-  let appData = {
-    month: new Date().toISOString().slice(0, 7),
-    elecPrice: 3500,
-    waterPrice: 15000,
-    bankId: 'MB',
-    bankAcc: '',
-    bankName: '',
-    sheetUrl: DEFAULT_SHEET_URL,
-    rooms: Array.from({ length: 10 }, (_, i) => ({
-      name: `Phòng ${i + 1}`,
-      tenant: '',
-      rent: 2000000,
-      elecOld: 0,
-      elecNew: 0,
-      waterOld: 0,
-      waterNew: 0,
-      service: 50000,
-      paid: false
-    }))
-  };
-
-  async function init() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      appData = { ...appData, ...JSON.parse(saved) };
-    }
-    if (!appData.sheetUrl && DEFAULT_SHEET_URL) {
-      appData.sheetUrl = DEFAULT_SHEET_URL;
-    }
-    syncInputsFromData();
-    renderTable();
-
-    if (appData.sheetUrl) {
-      await pullFromGoogleSheet(true);
-    }
-  }
-
-  function syncInputsFromData() {
-    document.getElementById('billingMonth').value = appData.month;
-    document.getElementById('elecPrice').value = appData.elecPrice;
-    document.getElementById('waterPrice').value = appData.waterPrice;
-    document.getElementById('bankId').value = appData.bankId || 'MB';
-    document.getElementById('bankAcc').value = appData.bankAcc || '';
-    document.getElementById('bankName').value = appData.bankName || '';
-    document.getElementById('sheetUrl').value = appData.sheetUrl || DEFAULT_SHEET_URL;
-  }
-
-  function saveLocal() {
-    appData.month = document.getElementById('billingMonth').value;
-    appData.elecPrice = Number(document.getElementById('elecPrice').value) || 0;
-    appData.waterPrice = Number(document.getElementById('waterPrice').value) || 0;
-    appData.bankId = document.getElementById('bankId').value.trim();
-    appData.bankAcc = document.getElementById('bankAcc').value.trim();
-    appData.bankName = document.getElementById('bankName').value.trim();
-    appData.sheetUrl = document.getElementById('sheetUrl').value.trim();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-  }
-
-  function formatVND(num) {
-    return num.toLocaleString('vi-VN') + ' đ';
-  }
-
-  function addRoom() {
-    const nextNum = appData.rooms.length + 1;
-    appData.rooms.push({
-      name: `Phòng ${nextNum}`,
-      tenant: '',
-      rent: 2000000,
-      elecOld: 0,
-      elecNew: 0,
-      waterOld: 0,
-      waterNew: 0,
-      service: 50000,
-      paid: false
-    });
-    saveLocal();
-    renderTable();
-  }
-
-  function deleteRoom(idx) {
-    const roomName = appData.rooms[idx].name;
-    if (!confirm(`Bạn có chắc muốn xóa "${roomName}" khỏi danh sách không?`)) return;
-    appData.rooms.splice(idx, 1);
-    saveLocal();
-    renderTable();
-  }
-
-  function renderTable() {
-    const tbody = document.getElementById('roomTableBody');
-    document.getElementById('roomCount').innerText = appData.rooms.length;
-    tbody.innerHTML = '';
-
-    appData.rooms.forEach((r, idx) => {
-      const tr = document.createElement('tr');
-      if (r.paid) tr.classList.add('table-success');
-      tr.innerHTML = `
-        <td><input type="text" class="form-control form-control-sm fw-bold text-center" style="min-width:95px" value="${r.name}" onchange="updateRoom(${idx}, 'name', this.value)"></td>
-        <td><input type="text" class="form-control form-control-sm" style="min-width:110px" placeholder="Tên khách..." value="${r.tenant}" onchange="updateRoom(${idx}, 'tenant', this.value)"></td>
-        <td><input type="number" class="form-control form-control-sm" value="${r.rent}" onchange="updateRoom(${idx}, 'rent', Number(this.value))"></td>
-        <td><input type="number" class="form-control form-control-sm" value="${r.elecOld}" onchange="updateRoom(${idx}, 'elecOld', Number(this.value))"></td>
-        <td><input type="number" class="form-control form-control-sm" value="${r.elecNew}" onchange="updateRoom(${idx}, 'elecNew', Number(this.value))"></td>
-        <td class="text-end text-primary fw-semibold text-nowrap" id="elecCost_${idx}">0 đ</td>
-        <td><input type="number" class="form-control form-control-sm" value="${r.waterOld}" onchange="updateRoom(${idx}, 'waterOld', Number(this.value))"></td>
-        <td><input type="number" class="form-control form-control-sm" value="${r.waterNew}" onchange="updateRoom(${idx}, 'waterNew', Number(this.value))"></td>
-        <td class="text-end text-info fw-semibold text-nowrap" id="waterCost_${idx}">0 đ</td>
-        <td><input type="number" class="form-control form-control-sm" value="${r.service}" onchange="updateRoom(${idx}, 'service', Number(this.value))"></td>
-        <td class="text-end total-money" id="totalCost_${idx}">0 đ</td>
-        <td class="text-center text-nowrap">
-          <button class="btn btn-sm btn-warning fw-semibold" onclick="openBill(${idx})">🧾 Phiếu QR</button>
-        </td>
-        <td class="text-center text-nowrap">
-          <button class="btn btn-sm ${r.paid ? 'btn-success' : 'btn-outline-danger'}" onclick="togglePaid(${idx})">
-            ${r.paid ? '✔ Đã thu' : 'Chưa thu'}
-          </button>
-        </td>
-        <td class="text-center">
-          <button class="btn btn-sm btn-outline-secondary" onclick="deleteRoom(${idx})" title="Xóa phòng này">🗑</button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
-    calculateAll();
-  }
-
-  function updateRoom(idx, field, val) {
-    appData.rooms[idx][field] = val;
-    calculateAll();
-  }
-
-  function togglePaid(idx) {
-    appData.rooms[idx].paid = !appData.rooms[idx].paid;
-    saveLocal();
-    renderTable();
-  }
-
-  function calculateAll() {
-    saveLocal();
-    let sumElec = 0, sumWater = 0, sumService = 0, sumTotal = 0;
-
-    appData.rooms.forEach((r, idx) => {
-      const elecUsed = Math.max(0, r.elecNew - r.elecOld);
-      const waterUsed = Math.max(0, r.waterNew - r.waterOld);
-      const elecCost = elecUsed * appData.elecPrice;
-      const waterCost = waterUsed * appData.waterPrice;
-      const total = r.rent + elecCost + waterCost + r.service;
-
-      sumElec += elecCost;
-      sumWater += waterCost;
-      sumService += r.service;
-      sumTotal += total;
-
-      document.getElementById(`elecCost_${idx}`).innerText = formatVND(elecCost);
-      document.getElementById(`waterCost_${idx}`).innerText = formatVND(waterCost);
-      document.getElementById(`totalCost_${idx}`).innerText = formatVND(total);
-    });
-
-    document.getElementById('sumElec').innerText = formatVND(sumElec);
-    document.getElementById('sumWater').innerText = formatVND(sumWater);
-    document.getElementById('sumService').innerText = formatVND(sumService);
-    document.getElementById('sumTotal').innerText = formatVND(sumTotal);
-  }
-
-  function openBill(idx) {
-    saveLocal();
-    const r = appData.rooms[idx];
-    const elecUsed = Math.max(0, r.elecNew - r.elecOld);
-    const waterUsed = Math.max(0, r.waterNew - r.waterOld);
-    const elecCost = elecUsed * appData.elecPrice;
-    const waterCost = waterUsed * appData.waterPrice;
-    const total = r.rent + elecCost + waterCost + r.service;
-    const note = encodeURIComponent(`TIEN TRO ${r.name.toUpperCase()} THANG ${appData.month}`);
-
-    let qrHtml = '<p class="text-danger small text-center mt-3">⚠️ Nhập Mã ngân hàng & Số tài khoản ở bảng cài đặt để hiện mã QR.</p>';
-    if (appData.bankId && appData.bankAcc) {
-      const qrUrl = `https://img.vietqr.io/image/${appData.bankId}-${appData.bankAcc}-compact2.png?amount=${total}&addInfo=${note}&accountName=${encodeURIComponent(appData.bankName)}`;
-      qrHtml = `
-        <div class="text-center mt-3">
-          <img src="${qrUrl}" alt="VietQR" style="max-width: 240px; width: 100%;" class="border rounded p-1">
-          <div class="small text-muted mt-1">Quét mã QR để thanh toán chính xác số tiền</div>
+    <!-- VIEW: ROOMS -->
+    <div class="view on" id="view-rooms">
+      <div class="summary">
+        <div class="lbl" data-i18n="rooms.total">💰 Tổng phải thu</div>
+        <div class="big" id="sumTotal">0 đ</div>
+        <div class="row2">
+          <div class="col"><div class="t" data-i18n="common.paid">✅ Đã thu</div><div class="v" id="sumPaid">0 đ</div></div>
+          <div class="col"><div class="t" data-i18n="common.left">🕒 Còn lại</div><div class="v" id="sumLeft">0 đ</div></div>
         </div>
-      `;
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="t" data-i18n="rooms.progress">✅ Tiến độ ghi số</div><div class="v" id="kpiProgress">0/0</div></div>
+        <div class="kpi"><div class="t" data-i18n="rooms.elecSum">⚡ Tổng điện tiêu thụ</div><div class="v" id="kpiElec">0 kWh</div></div>
+        <div class="kpi"><div class="t" data-i18n="rooms.waterSum">💧 Tổng nước tiêu thụ</div><div class="v" id="kpiWater">0 m³</div></div>
+        <div class="kpi"><div class="t" data-i18n="rooms.count">🏠 Số phòng</div><div class="v" id="kpiRoomCount">0</div></div>
+      </div>
+
+      <div class="listhead">
+        <h2 data-i18n="rooms.list">Danh sách phòng <span class="countbadge" id="roomCount">0</span></h2>
+        <span style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end"><button class="addbtn" id="templateTopBtn" data-i18n="rooms.tpl">📄 Tải File Mẫu</button><button class="addbtn" id="importTopBtn" data-i18n="rooms.import">📥 Nhập File Data</button><button class="addbtn" id="addRoomBtn" data-i18n="rooms.add">+ Thêm phòng</button></span>
+      </div>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="searchInput" placeholder="Tìm phòng, tên khách..." data-i18n-ph="rooms.search">
+      </div>
+
+      <div class="tabs" id="filterTabs">
+        <button class="tab on" data-f="all" data-i18n="tab.all">Tất cả</button>
+        <button class="tab" data-f="empty" data-i18n="tab.empty">Chưa nhập</button>
+        <button class="tab" data-f="unpaid" data-i18n="tab.unpaid">Chưa thu</button>
+        <button class="tab" data-f="paid" data-i18n="tab.paid">Đã thu</button>
+      </div>
+
+      <div class="room-list" id="roomList"></div>
+    </div>
+
+    <!-- VIEW: REPORTS -->
+    <div class="view" id="view-reports">
+      <div class="kpis">
+        <div class="kpi"><div class="t" data-i18n="rep.total">Tổng doanh thu</div><div class="v" id="repTotal">0 đ</div></div>
+        <div class="kpi"><div class="t" data-i18n="common.paid2">Đã thu</div><div class="v" id="repPaid">0 đ</div></div>
+        <div class="kpi"><div class="t" data-i18n="common.left2">Còn lại</div><div class="v" id="repLeft">0 đ</div></div>
+        <div class="kpi"><div class="t" data-i18n="rooms.count2">Số phòng</div><div class="v" id="repCount">0</div></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="rep.rentChart">🏠 Tiền phòng theo từng phòng</h3>
+        <p class="hint" id="rentHint"></p>
+        <div class="chartbox"><canvas id="chartRent"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="rep.elecChart">⚡ Tiền điện theo từng phòng</h3>
+        <p class="hint" id="elecAmtHint"></p>
+        <div class="chartbox"><canvas id="chartElecAmt"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="rep.waterChart">💧 Tiền nước theo từng phòng</h3>
+        <p class="hint" id="waterAmtHint"></p>
+        <div class="chartbox"><canvas id="chartWaterAmt"></canvas></div>
+      </div>
+      <div class="card wide">
+        <h3 data-i18n="rep.usageChart">⚡💧 Thống kê tiêu thụ điện &amp; nước</h3>
+        <p class="hint" id="consumeHint">Phòng dùng nhiều nhất được tô nổi bật.</p>
+        <div class="grid2">
+          <div class="chartbox sm"><canvas id="chartElec"></canvas></div>
+          <div class="chartbox sm"><canvas id="chartWater"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="rep.pieChart">🥧 Tình trạng thu tiền</h3>
+        <div class="chartbox"><canvas id="chartPie"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="rep.history">🗓️ Lịch sử các tháng</h3>
+        <div class="months-hist" id="monthsHist"></div>
+        <button class="btn pri" id="exportHistBtn" style="margin-top:12px">📊 Xuất File Tổng Doanh Thu</button>
+        <button class="btn danger" id="histClearBtn" style="margin-top:10px">🗑 Xóa toàn bộ lịch sử</button>
+      </div>
+    </div>
+
+    <!-- VIEW: SETTINGS -->
+    <div class="view" id="view-settings">
+      <div class="card">
+        <h3 data-i18n="set.info">🏠 Thông tin nhà trọ</h3>
+        <div class="field"><label data-i18n="set.houseName">Tên nhà trọ</label><input id="cfgHouseName"></div>
+        <div class="field"><label data-i18n="set.foot">Lời nhắn cuối phiếu</label><input id="cfgFoot"></div>
+        <p class="hint" id="infoHint"></p>
+        <div class="btnrow5">
+          <button class="btn xs" id="infoLockBtn">🔒 Khóa</button>
+          <button class="btn xs" id="infoEditBtn">✏️ Sửa</button>
+          <button class="btn xs" id="infoSaveBtn">💾 Lưu</button>
+          <button class="btn xs" id="infoDefBtn">♻️ Mặc định</button>
+          <button class="btn xs danger" id="infoClrBtn">🧹 Xóa trắng</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.svc">📋 Bảng đơn giá dịch vụ &amp; mẫu phòng</h3>
+        <div class="grid2">
+          <div class="field"><label>Tiền điện (đ/số) · ±100</label><div class="money-wrap"><input id="cfgElec"></div></div>
+          <div class="field"><label>Tiền nước (đ/khối) · ±1.000</label><div class="money-wrap"><input id="cfgWater"></div></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Wifi điện thoại (đ/máy)</label><div class="money-wrap"><input id="cfgWifiPhone"></div></div>
+          <div class="field"><label>Wifi máy tính (đ/máy)</label><div class="money-wrap"><input id="cfgWifiPC"></div></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Rác mức thường (đ/phòng)</label><div class="money-wrap"><input id="cfgTrashLow"></div></div>
+          <div class="field"><label>Rác mức cao (đ/phòng)</label><div class="money-wrap"><input id="cfgTrashHigh"></div></div>
+        </div>
+        <div class="field"><label>Mức cao áp dụng từ (số người)</label><input type="number" id="cfgTrashN"></div>
+        <p class="hint">Ví dụ: 1-2 người thu rác mức thường; từ số người này trở lên thu rác mức cao. Wifi/rác chỉ tính khi phòng có bật.</p>
+        <div class="sec-title" style="margin-top:6px">🧩 Mẫu phòng mặc định · ±50.000</div>
+        <div class="grid2">
+          <div class="field"><label>Phòng thường (đ)</label><div class="money-wrap"><input id="defRentThuong"></div></div>
+          <div class="field"><label>Kiot (đ)</label><div class="money-wrap"><input id="defRentKiot"></div></div>
+        </div>
+        <p class="hint" id="svcHint">🔒 Đang khóa bảo vệ. Bấm Sửa để chỉnh.</p>
+        <div class="btnrow5">
+          <button class="btn xs" id="svcLockBtn">🔒 Khóa</button>
+          <button class="btn xs" id="svcEditBtn">✏️ Sửa</button>
+          <button class="btn xs" id="svcSaveBtn">💾 Lưu</button>
+          <button class="btn xs" id="svcDefBtn">♻️ Mặc định</button>
+          <button class="btn xs danger" id="svcClrBtn">🧹 Xóa trắng</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.bank">💳 Tài khoản nhận tiền (VietQR)</h3>
+        <div class="field"><label>Ngân hàng</label><select id="cfgBank"></select></div>
+        <div class="field"><label>Số tài khoản</label><input id="cfgStk" inputmode="numeric" autocomplete="off" placeholder="Chỉ nhập số, không giới hạn độ dài"><small id="stkErr" style="color:#dc2626;font-size:.78rem;font-weight:700;display:none"></small></div>
+        <div class="field"><label>Tên chủ tài khoản (không dấu)</label><input id="cfgOwner" autocomplete="off" placeholder="NGUYEN VAN A (chữ in hoa, không dấu)" style="text-transform:uppercase"><small id="ownerErr" style="color:#dc2626;font-size:.78rem;font-weight:700;display:none"></small></div>
+        <p class="hint" id="bankHint"></p>
+        <div class="btnrow5">
+          <button class="btn xs" id="bankLockBtn">🔒 Khóa</button>
+          <button class="btn xs" id="bankEditBtn">✏️ Sửa</button>
+          <button class="btn xs" id="bankSaveBtn">💾 Lưu</button>
+          <button class="btn xs" id="bankDefBtn">♻️ Mặc định</button>
+          <button class="btn xs danger" id="bankClrBtn">🧹 Xóa trắng</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.look">🎨 Giao diện</h3>
+        <div class="field"><label>Chế độ hiển thị</label><select id="lkMode"></select></div>
+        <div class="field"><label>Kiểu trình bày (phong cách giao diện)</label><select id="lkStyle"></select></div>
+        <div class="field"><label>Kiểu hóa đơn</label><select id="lkInv"></select></div>
+        <div class="field"><label>Tông màu chủ đề</label><select id="lkAccent"></select></div>
+        <div class="swatches" id="accentSwatches" style="margin:-4px 0 14px"></div>
+        <div class="field"><label>Font chữ</label><select id="lkFont"></select></div>
+        <div class="grid2">
+          <div class="field"><label>Độ đậm chữ</label><select id="lkWeight"></select></div>
+          <div class="field"><label>Cỡ chữ</label><select id="lkSize"></select></div>
+        </div>
+        <div class="lk-preview" id="lkPreview"></div>
+        <button class="btn" id="lkResetBtn">↩️ Về giao diện mặc định</button>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.excel">📁 Dữ liệu Excel</h3>
+        <div class="field"><label>Chọn tháng để xuất</label><select id="exportMonthSel"></select></div>
+        <div class="btnrow">
+          <button class="btn" id="dlTemplateBtn">⬇️ Tải file mẫu</button>
+          <button class="btn" id="importBtn">⬆️ Nhập từ Excel</button>
+        </div>
+        <button class="btn pri" id="exportBtn">📤 Xuất Excel tháng đã chọn</button>
+        <button class="btn" id="reloadAllBtn" style="margin-top:10px">🔄 Tải lại tất cả HD từ dữ liệu Excel gốc</button>
+        <input type="file" id="importFile" class="file-in" accept=".xlsx,.xls">
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.backup">💾 Sao lưu &amp; khôi phục</h3>
+        <p class="hint">Dữ liệu chỉ lưu trong trình duyệt này. Nên sao lưu định kỳ để không mất khi xóa lịch sử hoặc đổi máy.</p>
+        <div class="btnrow">
+          <button class="btn pri" id="backupBtn">💾 Sao lưu dữ liệu</button>
+          <button class="btn" id="restoreBtn">♻️ Khôi phục</button>
+        </div>
+        <input type="file" id="restoreFile" class="file-in" accept=".json,application/json">
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.bulk">🧾 Xuất hóa đơn hàng loạt</h3>
+        <div class="btnrow">
+          <button class="btn pri" id="exportAllImgBtn">🖼 Tải tất cả hóa đơn (ảnh ZIP)</button>
+          <button class="btn" id="exportAllXlsBtn">📊 Tải tất cả hóa đơn (Excel)</button>
+        </div>
+        <button class="btn" id="zaloBulkBtn" style="margin-bottom:10px">📨 Gửi hóa đơn Zalo lần lượt từng phòng</button>
+        <p class="hint">ZIP chứa ảnh PNG của từng phòng đã có dữ liệu. Excel gồm 1 dòng mỗi phòng kèm dòng tổng cộng.</p>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="set.cycle">🗓️ Chốt tháng &amp; chuyển kỳ</h3>
+        <div class="grid2">
+          <div class="field"><label>Chọn tháng</label><select id="cycleMonthSel"></select></div>
+          <div class="field"><label>Chọn năm</label><select id="cycleYearSel"></select></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn pri" id="cycleGoBtn">🏠 Về tháng gốc</button>
+          <button class="btn" id="cycleNextBtn">➡ Sang tháng mới</button>
+        </div>
+        <p class="hint" id="cycleHint"></p>
+        <button class="btn danger" id="cycleDelBtn">🗑 Xóa dữ liệu tháng đã chọn</button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="bottomnav">
+    <button class="navbtn on" data-v="rooms">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+      <span data-i18n="nav.rooms">Phòng trọ</span>
+    </button>
+    <button class="navbtn" data-v="reports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
+      <span data-i18n="nav.reports">Báo cáo</span>
+    </button>
+    <button class="navbtn" data-v="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.46.72.8 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span data-i18n="nav.settings">Cài đặt</span>
+    </button>
+  </div>
+</div>
+
+<!-- Room detail sheet -->
+<div class="overlay" id="roomOverlay">
+  <div class="sheet">
+    <div class="shd">
+      <h3 id="roomSheetTitle">Phòng 01</h3>
+      <button class="xbtn" id="lockBtn" title="Khóa/Mở khóa phòng">🔒</button>
+      <button class="xbtn" data-close="room">✕</button>
+    </div>
+    <div class="sbody">
+      <div class="grid2">
+        <div class="field"><label data-i18n="room.tenant">Tên khách</label><input id="rTenant" placeholder="Tên khách..." autocomplete="off" data-i18n-ph="room.tenantPh"><small id="nameErr" style="color:#dc2626;font-size:.76rem;display:none"></small></div>
+        <div class="field"><label data-i18n="room.phone">SĐT Zalo</label><input id="rPhone" type="tel" inputmode="tel" placeholder="09xxxxxxxx" maxlength="12" autocomplete="off"><small class="phone-err" id="phoneErr" style="color:#dc2626;font-size:.76rem;display:none"></small></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="room.type">Loại phòng</label>
+          <select id="rType"><option value="thuong">Phòng thường</option><option value="kiot">Kiot</option></select>
+        </div>
+        <div class="field"><label data-i18n="room.rent">Tiền phòng (đ)</label><div class="money-wrap"><input id="rRent"><div class="stepcol"><button type="button" class="stepbtn" id="rRentUp">▲</button><button type="button" class="stepbtn" id="rRentDown">▼</button></div></div></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="room.elecOld">Điện cũ (kWh)</label><div class="money-wrap"><input inputmode="numeric" id="rElecOld" autocomplete="off"></div></div>
+        <div class="field"><label data-i18n="room.elecNew">Điện mới (kWh)</label><div class="money-wrap"><input inputmode="numeric" id="rElecNew" autocomplete="off"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label data-i18n="room.waterOld">Nước cũ (m³)</label><div class="money-wrap"><input inputmode="numeric" id="rWaterOld" autocomplete="off"></div></div>
+        <div class="field"><label data-i18n="room.waterNew">Nước mới (m³)</label><div class="money-wrap"><input inputmode="numeric" id="rWaterNew" autocomplete="off"></div></div>
+      </div>
+
+      <div class="sec-title">📶 Wifi &amp; 🗑 Rác</div>
+      <div class="switch"><span>📞 Wifi điện thoại</span><div class="sw" id="rWifiPhone"><i></i></div></div>
+      <div class="switch" style="margin-bottom:10px"><span>💻 Wifi máy tính (mạng dây)</span><div class="sw" id="rWifiPC"><i></i></div></div>
+      <div class="field"><label data-i18n="room.headcount">Số người ở (tính tiền rác)</label><input type="number" id="rHeadcount" min="0"></div>
+
+      <div class="sec-title">💰 Tiền cọc / Nợ cũ</div>
+      <div class="field"><label>Tiền cọc (đ) — có thể âm nếu là khấu trừ</label>
+        <div class="money-wrap">
+          <input id="rDeposit">
+          <div class="stepcol">
+            <button type="button" class="stepbtn" id="rDepositUp">▲</button>
+            <button type="button" class="stepbtn" id="rDepositDown">▼</button>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label data-i18n="room.depositNote">Ghi chú tiền cọc</label><input id="rDepositNote" placeholder="VD: Phí quản lý trọ" data-i18n-ph="room.depositNotePh"></div>
+      <div class="field"><label data-i18n="room.debt">Nợ cũ (đ)</label><div class="money-wrap"><input id="rDebt"><div class="stepcol"><button type="button" class="stepbtn" id="rDebtUp">▲</button><button type="button" class="stepbtn" id="rDebtDown">▼</button></div></div></div>
+
+      <div class="field"><label data-i18n="room.note">Ghi chú nội bộ (không in lên hóa đơn)</label><input id="rNote" placeholder="Ghi chú thêm..." data-i18n-ph="room.notePh"></div>
+
+      <div class="sec-title">➕ Khoản khác (tùy ý)</div>
+      <div id="extraEditor"></div>
+      <div class="quickadd" id="quickAdd"></div>
+
+      <div class="btnrow">
+        <button class="btn sm" id="reloadRoomBtn">🔄 Tải lại HD (dữ liệu gốc Excel)</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn sm" id="useDefaultBtn">📥 Phòng Thường</button>
+        <button class="btn sm" id="saveDefaultBtn">📌 Lưu Phòng Thường mặc định</button>
+      </div>
+
+      <div class="switch" style="margin-bottom:14px">
+        <span>Đã thu tiền</span><div class="sw" id="paidSwitch"><i></i></div>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn pri" id="saveRoomBtn">💾 Lưu</button>
+        <button class="btn danger" id="delRoomBtn">🧹 Xóa số mới</button>
+      </div>
+
+      <div class="sec-title">👁 Xem trước hóa đơn</div>
+      <div id="printArea">
+        <div class="invoice-card" id="invPreview"></div>
+      </div>
+      <div id="invPaidBtn"></div>
+      <div id="invZaloBtn"></div>
+      <div class="inv-actions">
+        <button class="btn" id="imgBillBtn">🖼 Tải ảnh hóa đơn</button>
+        <button class="btn pri" id="printBillBtn">🖨 In / Lưu PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Month picker modal -->
+<div class="overlay center" id="monthOverlay">
+  <div class="sheet">
+    <div class="shd"><h3>Chọn kỳ thanh toán</h3><button class="xbtn" data-close="monthm">✕</button></div>
+    <div class="sbody">
+      <div class="field"><label>Tháng / Năm</label><input type="month" id="monthPicker"></div>
+      <button class="btn pri" id="monthGoBtn">Chuyển đến tháng này</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay center" id="zaloOverlay">
+  <div class="sheet">
+    <div class="shd"><h3 data-i18n="zalo.title">📨 Gửi hóa đơn qua Zalo</h3><button class="xbtn" id="zaloCloseBtn">✕</button></div>
+    <div class="sbody">
+      <p class="hint">Bấm "Gửi" từng phòng: app chép ảnh hóa đơn vào clipboard và mở Zalo của khách, bạn chỉ cần bấm Ctrl+V rồi Enter.</p>
+      <label class="switch" style="margin-bottom:10px"><span>Chỉ phòng chưa thu tiền</span><div class="sw on" id="zaloOnlyUnpaid"><i></i></div></label>
+      <div class="months-hist" id="zaloList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay center" id="meterOverlay">
+  <div class="sheet" style="max-width:420px">
+    <div class="shd"><h3 id="mtrTitle">Chỉ số mới</h3><button class="xbtn" id="mtrClose">✕</button></div>
+    <div class="sbody">
+      <div id="mtrStep1">
+        <p class="hint" id="mtrSub"></p>
+        <div class="mtr-opts">
+          <button type="button" class="mtr-opt" id="mtrAuto"><span class="mi">📷</span><span><b>Tự động — Chụp ảnh nhận diện</b><small>Camera quét chỉ số, app tự đọc số</small></span></button>
+          <button type="button" class="mtr-opt" id="mtrBrowse"><span class="mi">🖼️</span><span><b>Chọn ảnh đã chụp trước đó</b><small>Duyệt ảnh có sẵn trong máy để nhận diện</small></span></button>
+          <button type="button" class="mtr-opt" id="mtrVoice"><span class="mi">🎙️</span><span><b>Giọng nói — Đọc số</b><small>Đọc to chỉ số, app tự nghe và điền vào</small></span></button>
+          <button type="button" class="mtr-opt" id="mtrManual"><span class="mi">✋</span><span><b>Thủ công — Tự gõ số</b><small>Đóng hộp thoại này và nhập tay như bình thường</small></span></button>
+        </div>
+        <label class="switch"><span>Luôn hỏi khi bấm vào ô chỉ số mới</span><div class="sw on" id="mtrAskSw"><i></i></div></label>
+      </div>
+      <div id="mtrStepCam" style="display:none">
+        <div class="mtr-video" id="mtrVideoBox"><video id="mtrVideo" playsinline muted></video><div class="mtr-frame" id="mtrFrame"></div></div>
+        <p class="hint">Canh chỉ số vào khung xanh rồi bấm chụp. Nên chụp thẳng, đủ sáng, tránh lóa.</p>
+        <button class="btn pri" id="mtrShot">📸 Chụp &amp; nhận diện</button>
+        <button class="btn" id="mtrBack1" style="margin-top:8px">← Quay lại</button>
+      </div>
+      <div id="mtrStepRes" style="display:none">
+        <div class="mtr-video" id="mtrImgWrap" style="display:none"><img id="mtrImg"></div>
+        <p class="hint" id="mtrStatus"></p>
+        <div class="mtr-chips" id="mtrChips"></div>
+        <div class="field"><label>Chỉ số nhận diện (kiểm tra / sửa lại)</label><input id="mtrVal" style="font-size:1.4rem;text-align:center;font-weight:900"></div>
+        <p class="hint" id="mtrWarn" style="display:none;font-weight:700"></p>
+        <button class="btn pri" id="mtrSave">💾 Lưu, điền vào hóa đơn</button>
+        <button class="btn" id="mtrBack2" style="margin-top:8px">← Chụp lại</button>
+      </div>
+      <div id="mtrStepVoice" style="display:none">
+        <button type="button" class="mtr-mic" id="mtrMic">🎙️</button>
+        <p class="hint" id="mtrHeard" style="min-height:40px;text-align:center"></p>
+        <div class="field"><label>Số nhận diện được</label><div class="mtr-big" id="mtrVoiceVal">—</div></div>
+        <button class="btn pri" id="mtrVoiceUse">✅ Dùng số này</button>
+        <button class="btn" id="mtrBack3" style="margin-top:8px">← Quay lại</button>
+      </div>
+    </div>
+  </div>
+</div>
+<input type="file" id="mtrFile" class="file-in" accept="image/*">
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+/* ---------------- hằng số & tiện ích ---------------- */
+const STORAGE_KEY = 'tro_minh_v3';
+const BANKS = [
+  ['970422','MB Bank'],['970407','Techcombank'],['970436','Vietcombank'],['970415','VietinBank'],
+  ['970418','BIDV'],['970405','Agribank'],['970416','ACB'],['970432','VPBank'],['970423','TPBank'],
+  ['970403','Sacombank'],['970441','VIB'],['970426','MSB'],['970448','OCB'],['970443','SHB'],['970437','HDBank']
+];
+const ACCENTS = {
+  luc:  ['Lục bảo',   '#0f6e52','#34d399'],
+  dao:  ['Hồng đào',  '#be185d','#fb7185'],
+  cam:  ['Cam nắng',  '#c2410c','#ea8a2e'],
+  dai:  ['Đại dương', '#1d4ed8','#4f9bf5'],
+  tim:  ['Tím hồng',  '#a21caf','#e06ef0'],
+  vang: ['Vàng đồng', '#a16207','#f5bf42'],
+  than: ['Than chì',  '#44403c','#8a8782'],
+  cham: ['Tím chàm',  '#4338ca','#818cf8'],
+  bac:  ['Bạc hà',    '#0f766e','#5eead4'],
+  anh:  ['Hoa anh đào','#db2777','#f9a8d4'],
+  cafe: ['Cà phê sữa','#7c4a2d','#c9a27e'],
+  reu:  ['Xanh rêu',  '#4d7c0f','#a3e635'],
+  dau:  ['Dâu tây',   '#be123c','#fb7185'],
+  oai:  ['Oải hương', '#7c3aed','#c4b5fd'],
+  cuc:  ['Cực quang', '#0e7490','#8b5cf6'],
+  ngan: ['Ngân hà',   '#3730a3','#7c3aed'],
+  sam:  ['Sâm panh',  '#92722a','#e7d3a1'],
+  ma:   ['Lục ma trận','#065f46','#22c55e']
+};
+const SVC_DEFAULT = { wifiPhone:30000, wifiPC:50000, trashLow:39000, trashHigh:77000, trashN:3 };
+const TPL_DEFAULT = { thuong:1300000, kiot:2650000 };
+const BANK_DEFAULT = { bank:'970407', stk:'8388999888', owner:'HOANG THI KIM OANH' };
+const INFO_DEFAULT = { houseName:'QUẢN LÝ NHÀ TRỌ', foot:'VUI LÒNG CHỤP BILL CHUYỂN KHOẢN GỬI QUA ZALO ĐỂ XÁC NHẬN' };
+
+const todayKey = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+const num = x => x===''||x==null?0:(Number(x)||0);
+const fmt = n => Math.round(n).toLocaleString('vi-VN')+' đ';
+const nfmt = n => Math.round(n).toLocaleString('vi-VN');
+const monthLabel = key => { const [y,m]=key.split('-'); return `Tháng ${Number(m)}/${y}`; };
+const noacc = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = x => JSON.parse(JSON.stringify(x));
+const pad2 = n => String(n).padStart(2,'0');
+const normPhone = v => { let d=String(v??'').replace(/\D/g,''); if(/^0*$/.test(d)) return ''; if(d.startsWith('84')&&d.length===11) d='0'+d.slice(2); else if(d.length===9&&d[0]!=='0') d='0'+d; return d; };
+const okPhone = p => /^0[35789]\d{8}$/.test(p);
+const fmtPhone = p => /^\d{10}$/.test(p) ? p.replace(/(\d{4})(\d{3})(\d{3})/,'$1 $2 $3') : p;
+
+/* tiền tệ: cho phép âm, hiển thị dấu chấm ngăn cách nghìn khi gõ */
+const parseMoney = s => { if(s==null) return 0; const neg = /^-/.test(String(s).trim()); const n = Number(String(s).replace(/[^\d]/g,'')) || 0; return neg ? -n : n; };
+const fmtMoney = n => (n===''||n==null) ? '' : Math.round(n).toLocaleString('vi-VN');
+function bindMoneyInput(el){
+  el.setAttribute('inputmode','numeric');
+  el.addEventListener('input', ()=>{
+    const before = el.value.length;
+    const pos = el.selectionStart;
+    const v = parseMoney(el.value);
+    const out = el.value.trim()==='' ? '' : fmtMoney(v);
+    el.value = out;
+    const diff = el.value.length - before;
+    try{ el.setSelectionRange(Math.max(0,pos+diff), Math.max(0,pos+diff)); }catch(e){}
+  });
+}
+function setMoney(el, v){ el.value = fmtMoney(v); }
+
+function newRoom(n){
+  const type = 'thuong';
+  const extra = [];
+  const deposit = (n===3) ? 1000000 : 0;
+  const depositNote = (n===3) ? 'Phí quản lý trọ' : '';
+  return { tenant:'', phone:'', roomType:type, rent:S.cfg.roomTemplates[type],
+    elecOld:0, elecNew:0, waterOld:0, waterNew:0,
+    wifiPhone:true, wifiPC:true, headcount:1,
+    deposit, depositNote, debt:0,
+    extra, note:'', paid:false, locked:false };
+}
+
+let S = {
+  curMonth: todayKey(),
+  theme: 'light',
+  ui: { locks: { svc:true, info:true, bank:true } },
+  baseline: {},
+  cfg: {
+    houseName:'QUẢN LÝ NHÀ TRỌ', elecPrice:3500, waterPrice:14000, bank:'970407', stk:'8388999888', owner:'HOANG THI KIM OANH',
+    foot:'VUI LÒNG CHỤP BILL CHUYỂN KHOẢN GỬI QUA ZALO ĐỂ XÁC NHẬN', accent:'luc',
+    svc: { ...SVC_DEFAULT },
+    roomTemplates: { ...TPL_DEFAULT }
+  },
+  months: {}
+};
+S.months[S.curMonth] = Array.from({length:10},(_,i)=>newRoom(i+1));
+
+(function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      S = { ...S, ...d,
+        ui: { locks: { ...S.ui.locks, ...((d.ui||{}).locks||{}) } },
+        cfg:{...S.cfg, ...(d.cfg||{}),
+          svc:{...S.cfg.svc, ...((d.cfg||{}).svc||{})},
+          roomTemplates:{...S.cfg.roomTemplates, ...((d.cfg||{}).roomTemplates||{})}
+        },
+        months:(d.months && Object.keys(d.months).length)?d.months:S.months };
+      if(!S.months[S.curMonth]) S.months[S.curMonth] = Array.from({length:10},(_,i)=>newRoom(i+1));
+      if(!S.cfg.houseName || S.cfg.houseName === 'Trọ Minh') S.cfg.houseName = INFO_DEFAULT.houseName;
+      if(!S.cfg.bankTouched && !S.cfg.stk){ S.cfg.bank = BANK_DEFAULT.bank; S.cfg.stk = BANK_DEFAULT.stk; S.cfg.owner = BANK_DEFAULT.owner; }
+    } else {
+      // di chuyển dữ liệu từ bản v2 nếu có
+      const old = localStorage.getItem('tro_minh_v2');
+      if(old){
+        try{
+          const d = JSON.parse(old);
+          if(d && d.months){
+            Object.keys(d.months).forEach(k=>{
+              S.months[k] = d.months[k].map(r=>({
+                tenant:r.tenant||r.name||'', phone:r.phone||'', roomType:'thuong', rent:num(r.rent),
+                elecOld:num(r.elecOld), elecNew:num(r.elecNew), waterOld:num(r.waterOld), waterNew:num(r.waterNew),
+                wifiPhone:true, wifiPC:true, headcount:1,
+                deposit:0, depositNote:'', debt:0,
+                extra:(r.extra||[]).map(x=>({label:x.label, amount:num(x.amount!=null?x.amount:(num(x.qty)*num(x.price)))})),
+                note:r.note||'', paid:!!r.paid, locked:!!r.locked
+              }));
+            });
+            S.curMonth = d.curMonth || S.curMonth;
+            S.cfg = { ...S.cfg, ...(d.cfg||{}), svc:{...S.cfg.svc}, roomTemplates:{...S.cfg.roomTemplates} };
+            S.theme = d.theme || S.theme;
+          }
+        }catch(e){}
+      }
     }
+  }catch(e){}
+})();
 
-    document.getElementById('billContent').innerHTML = `
-      <h5 class="text-center fw-bold text-primary mb-1">PHIẾU BÁO TIỀN PHÒNG</h5>
-      <div class="text-center text-muted small mb-3">Kỳ thanh toán: <b>${appData.month}</b> | <b>${r.name}</b> ${r.tenant ? '(' + r.tenant + ')' : ''}</div>
-      <table class="table table-sm mb-2">
-        <tr><td>1. Tiền thuê phòng:</td><td class="text-end fw-semibold">${formatVND(r.rent)}</td></tr>
-        <tr><td>2. Tiền điện (${r.elecNew} - ${r.elecOld} = ${elecUsed} kWh x ${appData.elecPrice.toLocaleString()}đ):</td><td class="text-end fw-semibold">${formatVND(elecCost)}</td></tr>
-        <tr><td>3. Tiền nước (${r.waterNew} - ${r.waterOld} = ${waterUsed} m³ x ${appData.waterPrice.toLocaleString()}đ):</td><td class="text-end fw-semibold">${formatVND(waterCost)}</td></tr>
-        <tr><td>4. Phí dịch vụ (Rác/WiFi):</td><td class="text-end fw-semibold">${formatVND(r.service)}</td></tr>
-        <tr class="table-warning"><td class="fw-bold">TỔNG CỘNG THANH TOÁN:</td><td class="text-end fw-bold text-danger fs-5">${formatVND(total)}</td></tr>
-      </table>
-      ${qrHtml}
-    `;
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){} }
+function rooms(){ return S.months[S.curMonth]; }
 
-    currentBillText = `🏠 PHIẾU BÁO TIỀN TRỌ (${appData.month}) - ${r.name.toUpperCase()} ${r.tenant ? '- ' + r.tenant : ''}\n`
-      + `- Tiền phòng: ${formatVND(r.rent)}\n`
-      + `- Tiền điện (${r.elecOld} -> ${r.elecNew} = ${elecUsed} số): ${formatVND(elecCost)}\n`
-      + `- Tiền nước (${r.waterOld} -> ${r.waterNew} = ${waterUsed} khối): ${formatVND(waterCost)}\n`
-      + `- Phí khác: ${formatVND(r.service)}\n`
-      + `👉 TỔNG CỘNG: ${formatVND(total)}\n`
-      + (appData.bankAcc ? `💳 CK: ${appData.bankId} - ${appData.bankAcc} (${appData.bankName}) | ND: TIEN TRO ${r.name.toUpperCase()} THANG ${appData.month}` : '');
+/* ---------------- theme ---------------- */
+function applyTheme(){
+  applyLook();
+  const acc = ACCENTS[S.cfg.accent] || ACCENTS.luc;
+  document.documentElement.style.setProperty('--a', acc[1]);
+  document.documentElement.style.setProperty('--a2', acc[2]);
+}
+function fillAccentSwatches(){
+  const el = document.getElementById('accentSwatches');
+  const selA = document.getElementById('lkAccent'); if(selA) selA.value = S.cfg.accent;
+  el.innerHTML = Object.entries(ACCENTS).map(([k,v])=>
+    `<div class="swatch ${S.cfg.accent===k?'on':''}" data-k="${k}" title="${v[0]}" style="background:linear-gradient(135deg,${v[1]},${v[2]})"></div>`
+  ).join('');
+  el.querySelectorAll('.swatch').forEach(sw=>{
+    sw.addEventListener('click', ()=>{
+      S.cfg.accent = sw.dataset.k; save(); applyTheme(); fillAccentSwatches();
+      refreshInvoicePreview(); if(typeof renderCharts==='function') renderCharts();
+    });
+  });
+}
 
-    new bootstrap.Modal(document.getElementById('billModal')).show();
+/* ---------------- giao diện: chế độ, phong cách, hóa đơn, font, cỡ chữ ---------------- */
+const LOOK_DEFAULT = { mode:'light', style:'flat', inv:'modern', font:'system', weight:'default', size:'16' };
+const LK_MODES = { auto:'🌓 Tự động (theo thiết bị)', light:'☀️ Sáng', dark:'🌙 Tối' };
+const LK_STYLES = { flat:'▭ Phẳng hiện đại', '3d':'🧊 Nổi khối 3D', crystal:'💎 Pha lê 3D', neon:'⚡ Neon 3D', float:'🪐 Lơ lửng 3D',
+  glass:'🔮 Kính mờ', soft:'☁️ Nổi mềm', clay:'🧸 Đất sét', minimal:'▫️ Phẳng tối giản', aurora:'🌌 Cực quang kính mờ', paper:'📜 Giấy cổ điển' };
+const LK_INVS = { modern:'Hiện đại (nền màu)', classic:'Cổ điển (viền đôi)', minimal:'Tối giản', receipt:'Hóa đơn nhiệt (giấy in bill)',
+  elegant:'Trang trọng (chữ có chân)', stripe:'Viền màu bên trái', bold:'Tương phản đậm' };
+const LK_WEIGHTS = { default:'Mặc định', light:'Nhẹ', medium:'Vừa', bold:'Đậm', black:'Rất đậm' };
+const LK_FW = { light:[400,700], medium:[500,700], bold:[600,800], black:[700,900] };
+const LK_SIZES = { '14':'14px · Nhỏ', '15':'15px', '16':'16px · Chuẩn', '17':'17px', '18':'18px · Lớn', '20':'20px · Rất lớn', '22':'22px · Cực lớn' };
+const SYS_FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const LANGS = { vi:['VI','Tiếng Việt'], en:['EN','English'], zh:['中','中文'] };
+const LK_FONTS = {
+  system:['Mặc định hệ thống', SYS_FONT, null],
+  bevn:['Be Vietnam Pro', "'Be Vietnam Pro',"+SYS_FONT, 'Be+Vietnam+Pro:wght@400;500;600;700;800;900'],
+  inter:['Inter', "'Inter',"+SYS_FONT, 'Inter:wght@400;500;600;700;800;900'],
+  roboto:['Roboto', "'Roboto',"+SYS_FONT, 'Roboto:wght@400;500;700;900'],
+  nunito:['Nunito (tròn, dễ đọc)', "'Nunito',"+SYS_FONT, 'Nunito:wght@400;600;700;800;900'],
+  quicksand:['Quicksand (mềm)', "'Quicksand',"+SYS_FONT, 'Quicksand:wght@400;500;600;700'],
+  montserrat:['Montserrat', "'Montserrat',"+SYS_FONT, 'Montserrat:wght@400;500;600;700;800;900'],
+  lexend:['Lexend (to rõ)', "'Lexend',"+SYS_FONT, 'Lexend:wght@400;500;600;700;800;900'],
+  opensans:['Open Sans', "'Open Sans',"+SYS_FONT, 'Open+Sans:wght@400;500;600;700;800'],
+  plex:['IBM Plex Sans (văn phòng)', "'IBM Plex Sans',"+SYS_FONT, 'IBM+Plex+Sans:wght@400;500;600;700'],
+  noto:['Noto Sans', "'Noto Sans',"+SYS_FONT, 'Noto+Sans:wght@400;500;600;700;800;900'],
+  baloo:['Baloo 2 (vui nhộn)', "'Baloo 2',"+SYS_FONT, 'Baloo+2:wght@400;500;600;700;800'],
+  merri:['Merriweather (chữ có chân)', "'Merriweather',Georgia,serif", 'Merriweather:wght@400;700;900'],
+  slab:['Roboto Slab', "'Roboto Slab',Georgia,serif", 'Roboto+Slab:wght@400;500;700;900'],
+  mono:['JetBrains Mono (IT · Terminal)', "'JetBrains Mono',monospace", 'JetBrains+Mono:wght@400;500;700;800']
+};
+const loadedFonts = {};
+function loadFont(spec){
+  if(!spec || loadedFonts[spec]) return; loadedFonts[spec] = 1;
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family='+spec+'&display=swap';
+  document.head.appendChild(l);
+}
+function lookState(){
+  if(!S.look) S.look = { ...LOOK_DEFAULT, mode: S.theme==='dark' ? 'dark' : 'light' };
+  S.look = { ...LOOK_DEFAULT, ...S.look };
+  return S.look;
+}
+function applyLook(){
+  const L = lookState(), root = document.documentElement;
+  const dark = L.mode==='dark' || (L.mode==='auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  S.theme = dark ? 'dark' : 'light';
+  root.setAttribute('data-theme', S.theme);
+  root.setAttribute('data-style', L.style);
+  root.setAttribute('data-inv', L.inv);
+  const f = LK_FONTS[L.font] || LK_FONTS.system;
+  loadFont(f[2]);
+  root.style.setProperty('--ff', f[1]);
+  root.style.setProperty('--fs', (Number(L.size)||16)+'px');
+  if(LK_FW[L.weight]){
+    root.setAttribute('data-fw', L.weight);
+    root.style.setProperty('--fw-body', LK_FW[L.weight][0]);
+    root.style.setProperty('--fw-head', LK_FW[L.weight][1]);
+  } else { root.removeAttribute('data-fw'); }
+  const pv = document.getElementById('lkPreview');
+  if(pv) pv.innerHTML = `<small>XEM TRƯỚC</small><b>${esc(S.cfg.houseName||'')} · ${nfmt(S.cfg.roomTemplates.thuong)} đ</b><div style="color:var(--mut);margin-top:4px">Phòng 03 · Anh Thọ · Đã thu 816.000 đ</div>`;
+}
+function initLookForm(){
+  const L = lookState();
+  const fill = (id, obj, val, labelOf)=>{
+    const el = document.getElementById(id);
+    el.innerHTML = Object.entries(obj).map(([k,v])=>`<option value="${k}">${labelOf?labelOf(v):v}</option>`).join('');
+    el.value = val;
+  };
+  fill('lkMode', LK_MODES, L.mode); fill('lkStyle', LK_STYLES, L.style); fill('lkInv', LK_INVS, L.inv);
+  fill('lkFont', LK_FONTS, L.font, v=>v[0]); fill('lkWeight', LK_WEIGHTS, L.weight); fill('lkSize', LK_SIZES, L.size);
+  fill('lkAccent', ACCENTS, S.cfg.accent, v=>v[0]);
+}
+[['lkMode','mode'],['lkStyle','style'],['lkInv','inv'],['lkFont','font'],['lkWeight','weight'],['lkSize','size']].forEach(([id,key])=>{
+  document.getElementById(id).addEventListener('change', function(){
+    lookState()[key] = this.value; save(); applyTheme(); refreshInvoicePreview();
+    if(typeof renderCharts==='function') renderCharts();
+  });
+});
+document.getElementById('lkAccent').addEventListener('change', function(){
+  S.cfg.accent = this.value; save(); applyTheme(); fillAccentSwatches(); refreshInvoicePreview();
+  if(typeof renderCharts==='function') renderCharts();
+});
+document.getElementById('lkResetBtn').addEventListener('click', ()=>{
+  S.look = { ...LOOK_DEFAULT }; S.cfg.accent = 'luc'; save(); applyTheme(); initLookForm(); fillAccentSwatches(); refreshInvoicePreview();
+  toast('Đã về giao diện mặc định');
+});
+if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{ if(lookState().mode==='auto') applyTheme(); });
+
+/* ---------------- tính toán hóa đơn ---------------- */
+function roomItems(r){
+  const eu = Math.max(0, num(r.elecNew) - num(r.elecOld));
+  const wu = Math.max(0, num(r.waterNew) - num(r.waterOld));
+  const items = [];
+  items.push({ label:'Điện', o:num(r.elecOld), n:num(r.elecNew), qty:eu, price:S.cfg.elecPrice, amount:eu*S.cfg.elecPrice });
+  items.push({ label:'Nước', o:num(r.waterOld), n:num(r.waterNew), qty:wu, price:S.cfg.waterPrice, amount:wu*S.cfg.waterPrice });
+  if(r.wifiPC) items.push({ label:'Wifi máy tính', qty:1, price:S.cfg.svc.wifiPC, amount:S.cfg.svc.wifiPC });
+  if(r.wifiPhone) items.push({ label:'Wifi điện thoại', qty:1, price:S.cfg.svc.wifiPhone, amount:S.cfg.svc.wifiPhone });
+  if(num(r.headcount) > 0){
+    const hi = num(r.headcount) >= S.cfg.svc.trashN;
+    const price = hi ? S.cfg.svc.trashHigh : S.cfg.svc.trashLow;
+    items.push({ label:'Rác', note:`${num(r.headcount)} người`, qty:1, price, amount:price });
   }
+  items.push({ label:'Tiền phòng', qty:1, price:num(r.rent), amount:num(r.rent) });
+  if(num(r.deposit) !== 0) items.push({ label: r.depositNote ? r.depositNote : 'Tiền cọc', amount: -Math.abs(num(r.deposit)) });
+  if(num(r.debt) !== 0) items.push({ label:'Nợ cũ', amount:num(r.debt) });
+  (r.extra||[]).forEach(x=>{ if(num(x.amount) !== 0) items.push({ label:x.label || 'Khoản khác', amount:num(x.amount) }); });
+  return items;
+}
+function calcFromRoom(r){
+  const items = roomItems(r);
+  const total = items.reduce((s,x)=>s+x.amount, 0);
+  const entered = num(r.elecNew) > 0 || num(r.waterNew) > 0;
+  return { items, total, entered };
+}
+function statusOf(r){
+  const c = calcFromRoom(r);
+  if(!c.entered) return 'empty';
+  return r.paid ? 'paid' : 'unpaid';
+}
 
-  function copyBillText() {
-    navigator.clipboard.writeText(currentBillText).then(() => alert('Đã copy nội dung phiếu báo! Bạn có thể dán thẳng vào Zalo cho khách.'));
+/* ---------------- VietQR (chuẩn EMVCo) ---------------- */
+const tlv = (id,val) => id + String(val.length).padStart(2,'0') + val;
+function crc16(s){
+  let c = 0xFFFF;
+  for(let i=0;i<s.length;i++){
+    c ^= s.charCodeAt(i) << 8;
+    for(let j=0;j<8;j++) c = (c & 0x8000) ? ((c<<1)^0x1021)&0xFFFF : (c<<1)&0xFFFF;
   }
+  return c.toString(16).toUpperCase().padStart(4,'0');
+}
+function vietQRString(bin, stk, amount, msg){
+  const merchantInfo = tlv('00','A000000727') + tlv('01', tlv('00',bin)+tlv('01',stk)) + tlv('02','QRIBFTTA');
+  let s = '000201' + '010212' + tlv('38', merchantInfo) + '5303704' + tlv('54', String(Math.round(amount))) + '5802VN' + tlv('62', tlv('08', msg)) + '6304';
+  return s + crc16(s);
+}
 
-  async function pushToGoogleSheet() {
-    saveLocal();
-    if (!appData.sheetUrl) return alert('Vui lòng dán Link Web App Google Sheets vào ô cài đặt trước!');
-    const status = document.getElementById('syncStatus');
-    status.innerText = '⏳ Đang lưu & ghi lịch sử doanh thu lên Google Sheets...';
-    try {
-      await fetch(appData.sheetUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(appData)
+/* ---------------- toast ---------------- */
+let toastT;
+function toast(msg, ms=2600){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('on'), ms);
+}
+
+/* ---------------- render: top & summary ---------------- */
+function renderTop(){
+  document.getElementById('houseName').textContent = S.cfg.houseName || INFO_DEFAULT.houseName;
+  document.getElementById('monthLabel').textContent = monthLabel(S.curMonth);
+}
+function renderSummary(){
+  let total=0, paid=0, enteredCount=0, elecSum=0, waterSum=0;
+  rooms().forEach(r=>{
+    const c=calcFromRoom(r); total+=c.total; if(r.paid) paid+=c.total;
+    if(c.entered) enteredCount++;
+    elecSum += Math.max(0, num(r.elecNew)-num(r.elecOld));
+    waterSum += Math.max(0, num(r.waterNew)-num(r.waterOld));
+  });
+  document.getElementById('sumTotal').textContent = fmt(total);
+  document.getElementById('sumPaid').textContent = fmt(paid);
+  document.getElementById('sumLeft').textContent = fmt(total-paid);
+  document.getElementById('repTotal').textContent = fmt(total);
+  document.getElementById('repPaid').textContent = fmt(paid);
+  document.getElementById('repLeft').textContent = fmt(total-paid);
+  document.getElementById('repCount').textContent = rooms().length;
+  document.getElementById('kpiProgress').textContent = `${enteredCount}/${rooms().length}`;
+  document.getElementById('kpiElec').textContent = `${nfmt(elecSum)} kWh`;
+  document.getElementById('kpiWater').textContent = `${nfmt(waterSum)} m³`;
+  document.getElementById('kpiRoomCount').textContent = rooms().length;
+}
+
+/* ---------------- render: room list ---------------- */
+let curFilter = 'all', curSearch = '';
+const ICONS = {
+  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg>'
+};
+function renderRooms(){
+  const list = document.getElementById('roomList');
+  document.getElementById('roomCount').textContent = rooms().length;
+  const q = noacc(curSearch).toLowerCase();
+  let html = '';
+  rooms().forEach((r, idx)=>{
+    const st = statusOf(r);
+    if(curFilter !== 'all' && st !== curFilter) return;
+    const roomNo = pad2(idx+1);
+    const label = st==='paid' ? 'Đã thu' : st==='unpaid' ? 'Chưa thu' : 'Chưa nhập';
+    const displayName = r.tenant ? r.tenant : (r.roomType==='kiot'?'Kiot chưa có khách':'Chưa có khách');
+    if(q && !(roomNo.includes(q) || noacc(r.tenant||'').toLowerCase().includes(q))) return;
+    html += `<div class="room st-${st}${r.locked?' locked':''}" data-idx="${idx}">
+      <div class="ic">${roomNo}</div>
+      <div class="inf"><b>${esc(displayName)}</b><span>${fmt(calcFromRoom(r).total)}</span></div>
+      <div class="pill ${st}">${label}</div>
+      <div class="chev">${ICONS.chev}</div>
+    </div>`;
+  });
+  if(!html) html = `<div class="empty-state"><div>🏠</div>Không có phòng phù hợp</div>`;
+  list.innerHTML = html;
+}
+function renderAll(){ renderTop(); renderSummary(); renderRooms(); renderHistory(); renderCharts(); fillExportMonthSel(); }
+
+document.getElementById('roomList').addEventListener('click', e=>{
+  const row = e.target.closest('.room'); if(!row) return;
+  const idx = Number(row.dataset.idx);
+  openRoomSheet(idx);
+  if(S.cfg.meterAsk !== false){
+    // auto-unlock để meter có thể mở, và mở dialog chọn hình thức nhập chỉ số
+    curLocked = false; applyLockUI();
+    openMeter('elec', true);
+  }
+});
+document.getElementById('filterTabs').addEventListener('click', e=>{
+  const b = e.target.closest('.tab'); if(!b) return;
+  curFilter = b.dataset.f;
+  document.querySelectorAll('#filterTabs .tab').forEach(t=>t.classList.toggle('on', t===b));
+  renderRooms();
+});
+document.getElementById('searchInput').addEventListener('input', e=>{ curSearch = e.target.value; renderRooms(); });
+document.getElementById('addRoomBtn').addEventListener('click', ()=>{
+  rooms().push(newRoom(rooms().length+1));
+  save(); renderAll();
+  toast('Đã thêm phòng mới theo mẫu mặc định');
+});
+
+/* ---------------- bộ soạn khoản khác (tùy ý) ---------------- */
+function extraRowsHTML(arr){
+  if(!arr.length) return `<div class="ex-empty">Chưa có khoản khác nào, bấm nút bên dưới để thêm.</div>`;
+  return arr.map((x,i)=>`<div class="extra-row" data-i="${i}">
+    <input class="f-label" data-f="label" placeholder="Tên khoản" value="${esc(x.label||'')}">
+    <input class="f-amount money" data-f="amount" placeholder="Số tiền" value="${x.amount!=null?fmtMoney(x.amount):''}">
+    <button class="ex-del" type="button">✕</button>
+  </div>`).join('');
+}
+function bindExtraEditor(containerEl, arr, onChange){
+  containerEl.innerHTML = extraRowsHTML(arr);
+  containerEl.querySelectorAll('.extra-row').forEach(row=>{
+    const i = Number(row.dataset.i);
+    row.querySelectorAll('input').forEach(inp=>{
+      if(inp.classList.contains('money')) bindMoneyInput(inp);
+      inp.addEventListener('input', ()=>{
+        const f = inp.dataset.f;
+        if(f==='label'){ arr[i].label = inp.value; }
+        else{ arr[i][f] = parseMoney(inp.value); }
+        onChange && onChange();
       });
-      status.innerText = '✅ Đã lưu & chốt doanh thu tháng ' + appData.month + ' lúc ' + new Date().toLocaleTimeString('vi-VN');
-    } catch (err) {
-      status.innerText = '❌ Lỗi đồng bộ: ' + err.message;
-    }
-  }
+    });
+    row.querySelector('.ex-del').addEventListener('click', ()=>{
+      arr.splice(i,1); bindExtraEditor(containerEl, arr, onChange); onChange && onChange();
+    });
+  });
+}
+function bindQuickAdd(containerEl, arr, editorEl, onChange){
+  containerEl.innerHTML = `<button type="button" class="chip" id="qaOther">➕ Thêm khoản khác</button>`;
+  containerEl.querySelector('#qaOther').addEventListener('click', ()=>{
+    arr.push({ label:'Khoản khác', amount:0 });
+    bindExtraEditor(editorEl, arr, onChange);
+    onChange && onChange();
+  });
+}
 
-  async function pullFromGoogleSheet(isSilent = false) {
-    saveLocal();
-    if (!appData.sheetUrl) {
-      if (!isSilent) alert('Vui lòng dán Link Web App Google Sheets vào ô cài đặt trước!');
+/* ---------------- phiếu hóa đơn (dùng chung cho preview / modal / ảnh) ---------------- */
+function invoiceInnerHTML(r, roomNo, withQrPlaceholder=true){
+  const { items, total } = calcFromRoom(r);
+  const bank = BANKS.find(b=>b[0]===S.cfg.bank) || BANKS[0];
+  const msg = noacc(`Tien phong so ${roomNo} - thang ${Number(S.curMonth.split('-')[1])}`);
+  const rows = items.map(x=>`
+    <tr>
+      <td><span class="lbl">${esc(x.label)}</span>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</td>
+      <td class="num">${x.o!=null?nfmt(x.o):''}</td>
+      <td class="num">${x.n!=null?nfmt(x.n):''}</td>
+      <td class="num">${x.qty!=null?nfmt(x.qty):''}</td>
+      <td class="num">${x.price!=null?nfmt(x.price):''}</td>
+      <td class="num ${x.amount<0?'neg':''}">${x.amount<0?'-':''}${nfmt(Math.abs(x.amount))}</td>
+    </tr>`).join('');
+  const amt = Math.max(0, Math.round(total));
+  const qrPh = t => `<div style="width:110px;height:110px;flex:none;border-radius:8px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:.64rem;color:var(--mut);padding:6px">${t}</div>`;
+  let qrBlock;
+  if(!S.cfg.stk) qrBlock = qrPh('Chưa có STK');
+  else if(amt <= 0) qrBlock = qrPh('Chưa có số tiền');
+  else {
+    let src = '';
+    try{
+      if(typeof qrcode !== 'undefined'){
+        const q = qrcode(0,'M'); q.addData(vietQRString(bank[0], S.cfg.stk, amt, msg)); q.make();
+        src = q.createDataURL(6,2);
+      }
+    }catch(e){}
+    if(!src) src = `https://img.vietqr.io/image/${bank[0]}-${encodeURIComponent(S.cfg.stk)}-qr_only.png?amount=${amt}&addInfo=${encodeURIComponent(msg)}`;
+    qrBlock = `<img class="inv-qr" alt="QR chuyển khoản" src="${src}">`;
+  }
+  return {
+    html: `
+    <div class="inv-head">
+      <div class="inv-house">${esc(S.cfg.houseName||INFO_DEFAULT.houseName)}</div>
+      <div class="inv-sub">Hóa đơn thanh toán</div>
+      <div class="inv-title">Tiền phòng tháng ${Number(S.curMonth.split('-')[1])}/${S.curMonth.split('-')[0]}</div>
+      ${r.tenant?`<div class="inv-tenant">${esc(r.tenant)}</div>`:''}
+      <div class="inv-badge"><small>Phòng</small><b>${roomNo}</b></div>
+    </div>
+    <table class="inv-table"><thead><tr><th>Nội dung</th><th>Số cũ</th><th>Số mới</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="inv-total"><span>Tổng thanh toán</span><b>${nfmt(total)} đ</b></div>
+    <div class="inv-pay">
+      ${qrBlock}
+      <div class="inv-pay-info">
+        <b class="hd">Chuyển khoản ngân hàng</b>
+        <div class="inv-pay-row"><span>Ngân hàng</span><b>${bank[1]}</b></div>
+        <div class="inv-pay-row"><span>Số tài khoản</span><b>${esc(S.cfg.stk||'—')}</b></div>
+        <div class="inv-pay-row"><span>Chủ tài khoản</span><b>${esc(S.cfg.owner||'—')}</b></div>
+        <div class="inv-pay-row"><span>Số tiền</span><b style="color:var(--a)">${nfmt(total)} đ</b></div>
+        <div class="inv-pay-row"><span>Nội dung</span><b>${msg}</b></div>
+      </div>
+    </div>
+    ${S.cfg.foot ? `<div class="inv-foot">${esc(S.cfg.foot)}</div>` : ''}
+    `,
+    total, bank, msg
+  };
+}
+function billTextOf(r, roomNo){
+  const { items, total } = calcFromRoom(r);
+  const bank = BANKS.find(b=>b[0]===S.cfg.bank) || BANKS[0];
+  const msg = noacc(`Tien phong so ${roomNo} - thang ${Number(S.curMonth.split('-')[1])}`);
+  let txt = `🏠 ${(S.cfg.houseName||INFO_DEFAULT.houseName).toUpperCase()} - HÓA ĐƠN THÁNG ${Number(S.curMonth.split('-')[1])}/${S.curMonth.split('-')[0]}\n`
+    + `Phòng ${roomNo}${r.tenant?' - '+r.tenant:''}\n`;
+  items.forEach(x=>{ txt += `- ${x.label}${x.qty!=null?` (${x.qty} x ${nfmt(x.price)})`:''}: ${x.amount<0?'-':''}${fmt(Math.abs(x.amount))}\n`; });
+  txt += `👉 TỔNG CỘNG: ${fmt(total)}\n`;
+  if(S.cfg.stk) txt += `💳 CK: ${bank[1]} - ${S.cfg.stk}${S.cfg.owner?' ('+S.cfg.owner+')':''} | ND: ${msg}`;
+  return txt;
+}
+
+/* ---------------- room detail sheet ---------------- */
+let curRoomIdx = -1, curExtra = [], curLocked = false;
+function openRoomSheet(idx){
+  curRoomIdx = idx;
+  const r = rooms()[idx];
+  curExtra = clone(r.extra || []);
+  curLocked = !!r.locked;
+  document.getElementById('roomSheetTitle').textContent = `Phòng ${pad2(idx+1)}${r.tenant?' - '+r.tenant:''}`;
+  document.getElementById('rTenant').value = r.tenant || '';
+  document.getElementById('rPhone').value = r.phone || '';
+  document.getElementById('rType').value = r.roomType || 'thuong';
+  setMoney(document.getElementById('rRent'), r.rent);
+  setMoney(document.getElementById('rElecOld'), r.elecOld);
+  setMoney(document.getElementById('rElecNew'), r.elecNew);
+  setMoney(document.getElementById('rWaterOld'), r.waterOld);
+  setMoney(document.getElementById('rWaterNew'), r.waterNew);
+  document.getElementById('rWifiPhone').classList.toggle('on', !!r.wifiPhone);
+  document.getElementById('rWifiPC').classList.toggle('on', !!r.wifiPC);
+  document.getElementById('rHeadcount').value = num(r.headcount);
+  setMoney(document.getElementById('rDeposit'), r.deposit||0);
+  document.getElementById('rDepositNote').value = r.depositNote || '';
+  setMoney(document.getElementById('rDebt'), r.debt||0);
+  document.getElementById('rNote').value = r.note || '';
+  document.getElementById('paidSwitch').classList.toggle('on', !!r.paid);
+  bindExtraEditor(document.getElementById('extraEditor'), curExtra, refreshInvoicePreview);
+  bindQuickAdd(document.getElementById('quickAdd'), curExtra, document.getElementById('extraEditor'), refreshInvoicePreview);
+  updateDefaultBtnLabels(r.roomType || 'thuong');
+  document.getElementById('phoneErr').style.display='none';
+  document.getElementById('nameErr').style.display='none';
+  applyLockUI();
+  refreshInvoicePreview();
+  renderInvActionBtns();
+  document.getElementById('roomOverlay').classList.add('on');
+}
+function readRoomForm(){
+  return {
+    tenant: document.getElementById('rTenant').value.trim(),
+    phone: document.getElementById('rPhone').value.trim(),
+    roomType: document.getElementById('rType').value,
+    rent: parseMoney(document.getElementById('rRent').value),
+    elecOld: parseMoney(document.getElementById('rElecOld').value),
+    elecNew: parseMoney(document.getElementById('rElecNew').value),
+    waterOld: parseMoney(document.getElementById('rWaterOld').value),
+    waterNew: parseMoney(document.getElementById('rWaterNew').value),
+    wifiPhone: document.getElementById('rWifiPhone').classList.contains('on'),
+    wifiPC: document.getElementById('rWifiPC').classList.contains('on'),
+    headcount: num(document.getElementById('rHeadcount').value),
+    deposit: parseMoney(document.getElementById('rDeposit').value),
+    depositNote: document.getElementById('rDepositNote').value.trim(),
+    debt: parseMoney(document.getElementById('rDebt').value),
+    note: document.getElementById('rNote').value.trim(),
+    paid: document.getElementById('paidSwitch').classList.contains('on'),
+    extra: curExtra,
+    locked: curLocked
+  };
+}
+function refreshInvoicePreview(){
+  if(curRoomIdx < 0) return;
+  const draft = { ...rooms()[curRoomIdx], ...readRoomForm() };
+  const roomNo = pad2(curRoomIdx+1);
+  const node = document.getElementById('invPreview');
+  node.innerHTML = invoiceInnerHTML(draft, roomNo).html;
+}
+['rTenant','rRent','rElecOld','rElecNew','rWaterOld','rWaterNew','rHeadcount','rDeposit','rDepositNote','rDebt'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', refreshInvoicePreview);
+});
+bindMoneyInput(document.getElementById('rRent'));
+bindMoneyInput(document.getElementById('rDeposit'));
+['rDebt','rElecOld','rElecNew','rWaterOld','rWaterNew'].forEach(id=>bindMoneyInput(document.getElementById(id)));
+['rElecOld','rElecNew','rWaterOld','rWaterNew'].forEach(id=>addStepper(id,1));
+document.getElementById('rDebtUp').addEventListener('click', ()=>{ if(curLocked) return; const el=document.getElementById('rDebt'); setMoney(el, parseMoney(el.value)+10000); refreshInvoicePreview(); });
+document.getElementById('rDebtDown').addEventListener('click', ()=>{ if(curLocked) return; const el=document.getElementById('rDebt'); setMoney(el, Math.max(0,parseMoney(el.value)-10000)); refreshInvoicePreview(); });
+document.getElementById('rType').addEventListener('change', ()=>{
+  const type = document.getElementById('rType').value;
+  setMoney(document.getElementById('rRent'), S.cfg.roomTemplates[type]);
+  updateDefaultBtnLabels(type);
+  refreshInvoicePreview();
+});
+document.getElementById('paidSwitch').addEventListener('click', function(){ if(curLocked) return; this.classList.toggle('on'); refreshInvoicePreview(); });
+document.getElementById('rWifiPhone').addEventListener('click', function(){ if(curLocked) return; this.classList.toggle('on'); refreshInvoicePreview(); });
+document.getElementById('rWifiPC').addEventListener('click', function(){ if(curLocked) return; this.classList.toggle('on'); refreshInvoicePreview(); });
+document.getElementById('rRentUp').addEventListener('click', ()=>{
+  if(curLocked) return;
+  const el = document.getElementById('rRent');
+  setMoney(el, parseMoney(el.value) + 50000);
+  refreshInvoicePreview();
+});
+document.getElementById('rRentDown').addEventListener('click', ()=>{
+  if(curLocked) return;
+  const el = document.getElementById('rRent');
+  setMoney(el, Math.max(0, parseMoney(el.value) - 50000));
+  refreshInvoicePreview();
+});
+document.getElementById('rDepositUp').addEventListener('click', ()=>{
+  if(curLocked) return;
+  const el = document.getElementById('rDeposit');
+  setMoney(el, parseMoney(el.value) + 10000);
+  refreshInvoicePreview();
+});
+document.getElementById('rDepositDown').addEventListener('click', ()=>{
+  if(curLocked) return;
+  const el = document.getElementById('rDeposit');
+  setMoney(el, parseMoney(el.value) - 10000);
+  refreshInvoicePreview();
+});
+
+function updateDefaultBtnLabels(type){
+  const label = type==='kiot' ? 'Kiot' : 'Phòng Thường';
+  document.getElementById('useDefaultBtn').textContent = '📥 '+label;
+  document.getElementById('saveDefaultBtn').textContent = '📌 Lưu '+label+' mặc định';
+}
+function validatePhone(){
+  const raw = document.getElementById('rPhone').value.trim();
+  const err = document.getElementById('phoneErr');
+  if(!raw){ err.style.display='none'; return; }
+  const p = normPhone(raw);
+  if(!p || !okPhone(p)){
+    err.textContent = `SĐT "${raw}" sai định dạng (cần 10 số, đầu 03/05/07/08/09)`;
+    err.style.display='block';
+  } else {
+    err.style.display='none';
+    if(raw !== fmtPhone(p)) document.getElementById('rPhone').value = fmtPhone(p);
+  }
+}
+document.getElementById('rPhone').addEventListener('input', function(){
+  const d = this.value.replace(/\D/g,'').slice(0,11);
+  const cur = this.value.replace(/[^\d\s]/g,'');
+  if(cur !== this.value) this.value = cur;
+  const err = document.getElementById('phoneErr');
+  if(d && d[0] !== '0'){ err.textContent = 'SĐT phải bắt đầu bằng số 0 (VD: 0978144450)'; err.style.display='block'; }
+  else if(d.length>10){ err.textContent = 'SĐT chỉ gồm 10 số, bạn đang nhập dư số'; err.style.display='block'; }
+  else err.style.display='none';
+});
+document.getElementById('rPhone').addEventListener('blur', validatePhone);
+const nameOk = v => !v.trim() || /^[\p{L}\s.'’-]+$/u.test(v.trim());
+function validateName(){
+  const v = document.getElementById('rTenant').value;
+  const err = document.getElementById('nameErr');
+  const ok = nameOk(v);
+  err.textContent = ok ? '' : 'Tên khách chỉ được nhập chữ, không nhập số hay ký tự khác. Vui lòng nhập lại.';
+  err.style.display = ok ? 'none' : 'block';
+  return ok;
+}
+document.getElementById('rTenant').addEventListener('input', function(){
+  const clean = this.value.replace(/[^\p{L}\s.'’-]/gu, '');
+  if(clean !== this.value){
+    this.value = clean; refreshInvoicePreview(); validateName();
+    const err = document.getElementById('nameErr');
+    err.textContent = 'Tên khách chỉ được nhập chữ (không nhập số hay ký tự đặc biệt). Vui lòng nhập lại.'; err.style.display = 'block';
+  } else validateName();
+});
+function baselineRoom(i){ const b = (S.baseline||{})[S.curMonth]; return b && b[i] ? b[i] : null; }
+document.getElementById('reloadRoomBtn').addEventListener('click', ()=>{
+  const b = baselineRoom(curRoomIdx);
+  if(!b){ toast('Chưa có dữ liệu gốc — hãy nhập file Excel trước'); return; }
+  if(!confirm(`Tải lại dữ liệu gốc từ Excel cho phòng ${pad2(curRoomIdx+1)}? Chỉnh sửa hiện tại sẽ bị thay thế.`)) return;
+  const cur = rooms()[curRoomIdx];
+  rooms()[curRoomIdx] = { ...clone(b), paid:cur.paid, locked:cur.locked };
+  save(); renderAll(); openRoomSheet(curRoomIdx);
+  toast('Đã tải lại dữ liệu gốc phòng '+pad2(curRoomIdx+1));
+});
+document.getElementById('reloadAllBtn').addEventListener('click', ()=>{
+  const b = (S.baseline||{})[S.curMonth];
+  if(!b || !b.length){ toast('Chưa có dữ liệu gốc — hãy nhập file Excel trước'); return; }
+  if(!confirm(`Tải lại TOÀN BỘ ${b.length} phòng của ${monthLabel(S.curMonth)} từ dữ liệu Excel gốc? Mọi chỉnh sửa sẽ bị thay thế.`)) return;
+  const old = rooms();
+  S.months[S.curMonth] = b.map((x,i)=>({ ...clone(x), paid:!!(old[i]&&old[i].paid), locked:!!(old[i]&&old[i].locked) }));
+  save(); renderAll();
+  toast('Đã tải lại tất cả hóa đơn từ dữ liệu Excel gốc');
+});
+function applyLockUI(){
+  const dis = curLocked;
+  ['rTenant','rPhone','rType','rRent','rElecOld','rElecNew','rWaterOld','rWaterNew','rHeadcount','rDeposit','rDepositNote','rDebt','rNote'].forEach(id=> document.getElementById(id).disabled = dis);
+  document.getElementById('extraEditor').style.opacity = dis?.5:1;
+  document.getElementById('extraEditor').style.pointerEvents = dis?'none':'';
+  document.getElementById('quickAdd').style.opacity = dis?.5:1;
+  document.getElementById('quickAdd').style.pointerEvents = dis?'none':'';
+  document.getElementById('rWifiPhone').classList.toggle('disabled', dis);
+  document.getElementById('rWifiPC').classList.toggle('disabled', dis);
+  document.getElementById('reloadRoomBtn').disabled = dis;
+  document.getElementById('rRentUp').disabled = dis;
+  document.getElementById('rRentDown').disabled = dis;
+  document.getElementById('rDepositUp').disabled = dis; document.getElementById('rDebtUp').disabled = dis; ['rElecOld','rElecNew','rWaterOld','rWaterNew'].forEach(id=>document.getElementById(id).parentElement.querySelectorAll('.stepbtn').forEach(b=>b.disabled=dis)); document.getElementById('rDebtDown').disabled = dis;
+  document.getElementById('rDepositDown').disabled = dis;
+  document.getElementById('saveRoomBtn').disabled = dis;
+  document.getElementById('delRoomBtn').disabled = dis;
+  document.getElementById('useDefaultBtn').disabled = dis;
+  document.getElementById('saveDefaultBtn').disabled = dis;
+  document.getElementById('paidSwitch').style.pointerEvents = dis?'none':'';
+  document.getElementById('lockBtn').textContent = dis ? '🔓' : '🔒';
+  document.getElementById('lockBtn').title = dis ? 'Mở khóa phòng' : 'Khóa phòng';
+}
+document.getElementById('lockBtn').addEventListener('click', ()=>{
+  curLocked = !curLocked;
+  // lưu luôn mọi thay đổi đang gõ dở trước khi khóa/mở khóa, tránh mất dữ liệu âm thầm
+  rooms()[curRoomIdx] = { ...rooms()[curRoomIdx], ...readRoomForm() };
+  save(); renderAll(); applyLockUI();
+  toast(curLocked ? 'Đã lưu và khóa phòng (chống sửa nhầm)' : 'Đã mở khóa phòng');
+});
+document.getElementById('useDefaultBtn').addEventListener('click', ()=>{
+  const type = document.getElementById('rType').value;
+  setMoney(document.getElementById('rRent'), S.cfg.roomTemplates[type]);
+  document.getElementById('rWifiPhone').classList.add('on');
+  document.getElementById('rWifiPC').classList.toggle('on', type==='kiot');
+  document.getElementById('rHeadcount').value = 1;
+  refreshInvoicePreview();
+  toast('Đã áp dụng mẫu '+(type==='kiot'?'Kiot':'Phòng Thường')+': '+fmtMoney(S.cfg.roomTemplates[type])+' đ');
+});
+document.getElementById('saveDefaultBtn').addEventListener('click', ()=>{
+  const type = document.getElementById('rType').value;
+  S.cfg.roomTemplates[type] = parseMoney(document.getElementById('rRent').value);
+  save();
+  toast('Đã lưu mặc định cho '+(type==='kiot'?'Kiot':'Phòng Thường')+': '+fmtMoney(S.cfg.roomTemplates[type])+' đ');
+});
+
+document.getElementById('saveRoomBtn').addEventListener('click', ()=>{
+  if(!validateName()){ toast('Tên khách sai định dạng, vui lòng nhập lại (chỉ nhập chữ)'); document.getElementById('rTenant').focus(); return; }
+  const phone = document.getElementById('rPhone').value.trim();
+  if(phone){ const p = normPhone(phone); if(!okPhone(p)){ toast('SĐT Zalo sai định dạng, vui lòng kiểm tra lại'); validatePhone(); return; } }
+  if(!confirm(`Lưu dữ liệu phòng ${pad2(curRoomIdx+1)}?`)) return;
+  rooms()[curRoomIdx] = { ...rooms()[curRoomIdx], ...readRoomForm() };
+  save(); renderAll(); refreshInvoicePreview(); renderInvActionBtns();
+  toast('Đã lưu thông tin phòng '+pad2(curRoomIdx+1));
+});
+document.getElementById('delRoomBtn').addEventListener('click', ()=>{
+  setMoney(document.getElementById('rElecNew'), 0);
+  setMoney(document.getElementById('rWaterNew'), 0);
+  refreshInvoicePreview();
+  toast('Đã xóa số điện/nước mới');
+});
+
+/* ---------------- xuất hóa đơn: gửi ảnh / tải ảnh / in ---------------- */
+async function buildInvoiceBlob(){
+  if(!await ensureLib('html2canvas')) return null;
+  const node = document.getElementById('invPreview');
+  const canvas = await html2canvas(node, { backgroundColor:'#ffffff', scale:2, useCORS:true,
+    onclone: d=>{ d.documentElement.setAttribute('data-theme','light'); d.documentElement.setAttribute('data-style','flat'); d.documentElement.style.colorScheme='light';
+      d.querySelectorAll('.invoice-card,.invoice-card *').forEach(el=>{el.style.boxShadow='none';el.style.textShadow='none'}); } });
+  return new Promise(res=> canvas.toBlob(res, 'image/png'));
+}
+function dlBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ a.remove(); URL.revokeObjectURL(url); }, 4000);
+}
+/* nạp thư viện từ CDN dự phòng nếu CDN chính bị chặn / lỗi mạng */
+const LIB_SRC = {
+  XLSX:['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'],
+  Chart:['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js','https://unpkg.com/chart.js@4.4.1/dist/chart.umd.js'],
+  html2canvas:['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'],
+  JSZip:['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'],
+  qrcode:['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js','https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','https://unpkg.com/qrcode-generator@1.4.4/qrcode.js']
+};
+const LIB_ERR = 'Không tải được thư viện (kiểm tra mạng Internet rồi thử lại)';
+const libBusy = {};
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+async function ensureLib(name){
+  if(typeof window[name] !== 'undefined') return true;
+  if(!libBusy[name]) libBusy[name] = (async()=>{
+    for(const u of LIB_SRC[name]){ try{ await loadScript(u); if(typeof window[name] !== 'undefined') return true; }catch(e){} }
+    return false;
+  })();
+  const ok = await libBusy[name]; if(!ok) delete libBusy[name]; return ok;
+}
+function saveWorkbook(wb, name){
+  const buf = XLSX.write(wb, { bookType:'xlsx', type:'array' });
+  dlBlob(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name);
+}
+function renderInvActionBtns(){
+  const r = rooms()[curRoomIdx], P = pad2(curRoomIdx+1), paid = !!r.paid;
+  const phone = normPhone(r.phone), bad = phone && !okPhone(phone);
+  const pSub = !phone ? 'Chưa có SĐT Zalo · bấm để nhập số' : bad ? '⚠️ SĐT chưa đúng: '+esc(r.phone)+' · bấm để sửa' : '📱 '+fmtPhone(phone)+(r.tenant ? ' · '+esc(r.tenant) : '');
+  document.getElementById('invPaidBtn').innerHTML = `<div class="zrow"><button class="zbtn ${paid?'ok':'warn'}" id="biPaid"><span class="zi">${paid?'✅':'⭕'}</span><span class="zt"><b>${paid?'ĐÃ THU TIỀN PHÒNG '+P:'CHƯA THU TIỀN PHÒNG '+P+' · BẤM ĐỂ ĐÁNH DẤU'}</b><small>Trạng thái của ${monthLabel(S.curMonth)} đang xem</small></span><span class="za">${paid?'↺':'✓'}</span></button></div>`;
+  document.getElementById('invZaloBtn').innerHTML = `<div class="zrow"><button class="zbtn ${!phone||bad?'warn':''}" id="biZalo"><span class="zi">Zalo</span><span class="zt"><b>GỬI HÓA ĐƠN P.${P} QUA ZALO</b><small>${pSub}</small></span><span class="za">➤</span></button></div>`;
+  document.getElementById('biPaid').addEventListener('click', ()=>{
+    const sw = document.getElementById('paidSwitch');
+    sw.classList.toggle('on');
+    rooms()[curRoomIdx].paid = sw.classList.contains('on');
+    save(); renderAll(); renderInvActionBtns();
+  });
+  document.getElementById('biZalo').addEventListener('click', async ()=>{
+    const draft = { ...rooms()[curRoomIdx], ...readRoomForm() };
+    const p = normPhone(draft.phone);
+    if(!p){ document.getElementById('rPhone').focus(); toast('Vui lòng nhập SĐT Zalo của khách'); return; }
+    if(!okPhone(p)){ document.getElementById('rPhone').focus(); validatePhone(); toast('SĐT Zalo sai định dạng'); return; }
+    const roomNo = pad2(curRoomIdx+1);
+    const fileName = `HoaDon_P${roomNo}_T${S.curMonth}.png`;
+    toast('Đang chuẩn bị ảnh hóa đơn P.'+roomNo+'...', 3000);
+    let blob = null, copied = false;
+    try{ blob = await buildInvoiceBlob(); }catch(e){}
+    if(blob){
+      try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); copied=true; }catch(e){}
+      if(!copied) dlBlob(blob, fileName);
+    }
+    try{ const a=document.createElement('a'); a.href='https://zalo.me/'+p; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
+    toast(copied
+      ? '✅ Đã mở Zalo & chép ảnh HĐ P.'+roomNo+'. Vào khung chat '+fmtPhone(p)+' bấm Ctrl+V rồi Enter để gửi.'
+      : blob ? '📥 Đã mở Zalo & tải ảnh P.'+roomNo+'. Trong Zalo chọn gửi ảnh rồi chọn file vừa tải.'
+      : 'Đã mở Zalo P.'+roomNo+'. Chưa tạo được ảnh (cần mạng để tải thư viện).', 7000);
+  });
+}
+document.getElementById('printBillBtn').addEventListener('click', ()=> window.print());
+document.getElementById('imgBillBtn').addEventListener('click', async ()=>{
+  const blob = await buildInvoiceBlob();
+  if(!blob){ toast('Thiếu thư viện tạo ảnh (html2canvas) — cần mạng lần đầu'); return; }
+  toast('Đang tạo ảnh hóa đơn...');
+  dlBlob(blob, `HoaDon_P${pad2(curRoomIdx+1)}_T${S.curMonth}.png`);
+  toast('Đã tải ảnh hóa đơn');
+});
+
+/* ---------------- overlays close ---------------- */
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.addEventListener('click', ()=> b.closest('.overlay').classList.remove('on'));
+});
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('on'); });
+});
+
+/* ---------------- bottom nav ---------------- */
+document.querySelectorAll('.navbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on', b===btn));
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id==='view-'+btn.dataset.v));
+    if(btn.dataset.v==='reports') renderCharts();
+    if(btn.dataset.v==='settings') fillCycleSelects();
+    document.querySelector('.scroll').scrollTop = 0;
+  });
+});
+
+/* ---------------- month picker ---------------- */
+document.getElementById('monthBtn').addEventListener('click', ()=>{
+  document.getElementById('monthPicker').value = S.curMonth;
+  document.getElementById('monthOverlay').classList.add('on');
+});
+document.getElementById('monthGoBtn').addEventListener('click', ()=>{
+  const v = document.getElementById('monthPicker').value;
+  if(!v) return;
+  goToMonth(v);
+  document.getElementById('monthOverlay').classList.remove('on');
+});
+function goToMonth(v){
+  S.curMonth = v;
+  if(!S.months[v]) S.months[v] = Array.from({length:10},(_,i)=>newRoom(i+1));
+  save(); renderAll();
+}
+
+/* ---------------- settings ---------------- */
+function fillBankSelect(){
+  const sel = document.getElementById('cfgBank');
+  sel.innerHTML = BANKS.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('');
+  sel.value = S.cfg.bank;
+}
+function loadSettingsForm(){
+  S.ui = S.ui || {}; S.ui.locks = S.ui.locks || {};
+  ['svc','info','bank'].forEach(k=>{ if(S.ui.locks[k]===undefined) S.ui.locks[k] = true; });
+  document.getElementById('cfgHouseName').value = S.cfg.houseName;
+  document.getElementById('cfgFoot').value = S.cfg.foot;
+  setMoney(document.getElementById('cfgElec'), S.cfg.elecPrice);
+  setMoney(document.getElementById('cfgWater'), S.cfg.waterPrice);
+  setMoney(document.getElementById('cfgWifiPhone'), S.cfg.svc.wifiPhone);
+  setMoney(document.getElementById('cfgWifiPC'), S.cfg.svc.wifiPC);
+  setMoney(document.getElementById('cfgTrashLow'), S.cfg.svc.trashLow);
+  setMoney(document.getElementById('cfgTrashHigh'), S.cfg.svc.trashHigh);
+  document.getElementById('cfgTrashN').value = S.cfg.svc.trashN;
+  document.getElementById('cfgStk').value = S.cfg.stk;
+  document.getElementById('cfgOwner').value = S.cfg.owner;
+  setMoney(document.getElementById('defRentThuong'), S.cfg.roomTemplates.thuong);
+  setMoney(document.getElementById('defRentKiot'), S.cfg.roomTemplates.kiot);
+  fillBankSelect();
+  fillAccentSwatches();
+  fillCycleSelects();
+  initLookForm();
+  [document.getElementById('cfgElec'),document.getElementById('cfgWater'),document.getElementById('cfgWifiPhone'),document.getElementById('cfgWifiPC'),document.getElementById('cfgTrashLow'),document.getElementById('cfgTrashHigh')].forEach(bindMoneyInput);
+  [document.getElementById('defRentThuong'),document.getElementById('defRentKiot')].forEach(bindMoneyInput);
+  [['cfgElec',100],['cfgWater',1000],['cfgWifiPhone',1000],['cfgWifiPC',1000],['cfgTrashLow',1000],['cfgTrashHigh',1000],
+   ['defRentThuong',50000],['defRentKiot',50000]].forEach(([id,step])=>addStepper(id,step));
+  setupLockToolbar('svc', [
+      document.getElementById('cfgElec'),document.getElementById('cfgWater'),document.getElementById('cfgWifiPhone'),
+      document.getElementById('cfgWifiPC'),document.getElementById('cfgTrashLow'),document.getElementById('cfgTrashHigh'),document.getElementById('cfgTrashN'),
+      document.getElementById('defRentThuong'),document.getElementById('defRentKiot')
+    ],
+    ()=>{ // reset to default values
+      setMoney(document.getElementById('cfgElec'), 3500);
+      setMoney(document.getElementById('cfgWater'), 14000);
+      setMoney(document.getElementById('cfgWifiPhone'), SVC_DEFAULT.wifiPhone);
+      setMoney(document.getElementById('cfgWifiPC'), SVC_DEFAULT.wifiPC);
+      setMoney(document.getElementById('cfgTrashLow'), SVC_DEFAULT.trashLow);
+      setMoney(document.getElementById('cfgTrashHigh'), SVC_DEFAULT.trashHigh);
+      document.getElementById('cfgTrashN').value = SVC_DEFAULT.trashN;
+      setMoney(document.getElementById('defRentThuong'), TPL_DEFAULT.thuong);
+      setMoney(document.getElementById('defRentKiot'), TPL_DEFAULT.kiot);
+    },
+    saveSvcFromForm
+  );
+  setupLockToolbar('info', [document.getElementById('cfgHouseName'), document.getElementById('cfgFoot')],
+    ()=>{ document.getElementById('cfgHouseName').value = INFO_DEFAULT.houseName; document.getElementById('cfgFoot').value = INFO_DEFAULT.foot; },
+    saveSettings
+  );
+  setupLockToolbar('bank', [document.getElementById('cfgBank'), document.getElementById('cfgStk'), document.getElementById('cfgOwner')],
+    ()=>{ document.getElementById('cfgBank').value = BANK_DEFAULT.bank; document.getElementById('cfgStk').value = BANK_DEFAULT.stk; document.getElementById('cfgOwner').value = BANK_DEFAULT.owner; },
+    saveSettings
+  );
+}
+function addStepper(id, step){
+  const el = document.getElementById(id);
+  const sc = document.createElement('div'); sc.className = 'stepcol';
+  sc.innerHTML = '<button type="button" class="stepbtn">▲</button><button type="button" class="stepbtn">▼</button>';
+  el.parentElement.appendChild(sc);
+  const [up, down] = sc.querySelectorAll('button');
+  up.addEventListener('click', ()=>{ if(!el.disabled){ setMoney(el, parseMoney(el.value) + step); el.dispatchEvent(new Event('input')); } });
+  down.addEventListener('click', ()=>{ if(!el.disabled){ setMoney(el, Math.max(0, parseMoney(el.value) - step)); el.dispatchEvent(new Event('input')); } });
+}
+function saveSvcFromForm(){
+  S.cfg.elecPrice = parseMoney(document.getElementById('cfgElec').value);
+  S.cfg.waterPrice = parseMoney(document.getElementById('cfgWater').value);
+  S.cfg.svc.wifiPhone = parseMoney(document.getElementById('cfgWifiPhone').value);
+  S.cfg.svc.wifiPC = parseMoney(document.getElementById('cfgWifiPC').value);
+  S.cfg.svc.trashLow = parseMoney(document.getElementById('cfgTrashLow').value);
+  S.cfg.svc.trashHigh = parseMoney(document.getElementById('cfgTrashHigh').value);
+  S.cfg.svc.trashN = num(document.getElementById('cfgTrashN').value) || 3;
+  S.cfg.roomTemplates.thuong = parseMoney(document.getElementById('defRentThuong').value);
+  S.cfg.roomTemplates.kiot = parseMoney(document.getElementById('defRentKiot').value);
+  save(); renderAll();
+}
+/* bộ công cụ Khóa / Sửa / Lưu / Mặc định / Xóa trắng dùng chung */
+function setupLockToolbar(prefix, fields, resetToDefault, applyToState){
+  const g = s => document.getElementById(prefix+s);
+  const lockBtn = g('LockBtn'), editBtn = g('EditBtn'), saveBtn = g('SaveBtn'), defBtn = g('DefBtn'), clrBtn = g('ClrBtn'), hint = g('Hint');
+  function apply(){
+    const locked = !!S.ui.locks[prefix];
+    fields.forEach(f=>{
+      f.disabled = locked;
+      const sc = f.parentElement.querySelector('.stepcol');
+      if(sc) sc.querySelectorAll('button').forEach(b=> b.disabled = locked);
+    });
+    if(hint) hint.textContent = locked ? '🔒 Đang khóa bảo vệ. Bấm Sửa để chỉnh.' : '✏️ Đang mở để chỉnh sửa.';
+    if(lockBtn) lockBtn.disabled = locked;
+    if(editBtn) editBtn.disabled = !locked;
+    // Lưu/Mặc định/Xóa trắng chỉ dùng được khi đã bấm Sửa, tránh đụng nhầm lúc đang khóa
+    [saveBtn, defBtn, clrBtn].forEach(b=>{ if(b) b.disabled = locked; });
+  }
+  if(lockBtn) lockBtn.addEventListener('click', ()=>{
+    // lưu lại giá trị đang gõ dở trước khi khóa, tránh mất dữ liệu âm thầm
+    applyToState(); S.ui.locks[prefix]=true; save(); apply(); toast('Đã lưu và khóa');
+  });
+  editBtn.addEventListener('click', ()=>{ S.ui.locks[prefix]=false; save(); apply(); });
+  saveBtn.addEventListener('click', ()=>{ applyToState(); S.ui.locks[prefix]=true; save(); apply(); toast('Đã lưu'); });
+  if(defBtn) defBtn.addEventListener('click', ()=>{ resetToDefault(); applyToState(); apply(); toast('Đã khôi phục mặc định'); });
+  if(clrBtn) clrBtn.addEventListener('click', ()=>{
+    fields.forEach(f=>{ if(f.tagName!=='SELECT') f.value = (f.type==='number') ? 0 : ''; });
+    applyToState(); apply(); toast('Đã xóa trắng');
+  });
+  apply();
+}
+function fieldWarn(id, msg){
+  const el = document.getElementById(id); if(!el) return;
+  clearTimeout(el._t); el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none';
+}
+document.getElementById('cfgStk').addEventListener('input', function(){
+  const clean = this.value.replace(/\D/g,'');
+  if(clean !== this.value){ this.value = clean; fieldWarn('stkErr','⚠️ Số tài khoản chỉ được nhập SỐ (0-9), không nhập chữ hay ký tự khác'); toast('Số tài khoản chỉ được nhập số!'); }
+  else fieldWarn('stkErr','');
+});
+document.getElementById('cfgOwner').addEventListener('input', function(){
+  const noAcc = this.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toUpperCase();
+  const clean = noAcc.replace(/[^A-Z ]/g,'').replace(/ {2,}/g,' ');
+  if(clean !== noAcc.replace(/ {2,}/g,' ')){ fieldWarn('ownerErr','⚠️ Tên chủ TK chỉ gồm CHỮ IN HOA KHÔNG DẤU, không nhập số hay ký tự đặc biệt'); toast('Tên chủ tài khoản không được nhập số/ký tự đặc biệt!'); }
+  else fieldWarn('ownerErr','');
+  if(clean !== this.value) this.value = clean;
+});
+function saveSettings(){
+  S.cfg.houseName = document.getElementById('cfgHouseName').value.trim() || INFO_DEFAULT.houseName;
+  S.cfg.foot = document.getElementById('cfgFoot').value.trim();
+  S.cfg.bank = document.getElementById('cfgBank').value; S.cfg.bankTouched = true;
+  S.cfg.stk = document.getElementById('cfgStk').value.trim();
+  S.cfg.owner = document.getElementById('cfgOwner').value.trim().toUpperCase();
+  save(); renderAll();
+}
+
+
+/* ---------------- chuyển kỳ (thiết kế lại) ---------------- */
+function fillCycleSelects(){
+  const mSel = document.getElementById('cycleMonthSel');
+  const ySel = document.getElementById('cycleYearSel');
+  const [cy, cm] = S.curMonth.split('-').map(Number);
+  // luôn dựng lại danh sách năm quanh tháng hiện tại, để không bị thiếu khi nhảy xa tháng/năm
+  if(!mSel.options.length) mSel.innerHTML = Array.from({length:12},(_,i)=>`<option value="${i+1}">Tháng ${i+1}</option>`).join('');
+  const years = []; for(let y=cy-3;y<=cy+3;y++) years.push(y);
+  Object.keys(S.months).forEach(k=>{ const y=Number(k.split('-')[0]); if(!years.includes(y)) years.push(y); });
+  years.sort((a,b)=>a-b);
+  ySel.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  mSel.value = cm; ySel.value = cy;
+  updateCycleHint();
+}
+function selectedCycleKey(){
+  const m = String(Number(document.getElementById('cycleMonthSel').value)).padStart(2,'0');
+  const y = document.getElementById('cycleYearSel').value;
+  return `${y}-${m}`;
+}
+function updateCycleHint(){
+  const sel = selectedCycleKey();
+  document.getElementById('cycleHint').textContent =
+    `Đang xem ${monthLabel(S.curMonth)}. "Về tháng gốc" nạp lại dữ liệu ${monthLabel(sel)}. "Sang tháng mới" lấy số mới kỳ này làm số cũ của kỳ kế tiếp.`;
+}
+document.getElementById('cycleMonthSel').addEventListener('change', updateCycleHint);
+document.getElementById('cycleYearSel').addEventListener('change', updateCycleHint);
+document.getElementById('cycleGoBtn').addEventListener('click', ()=>{
+  goToMonth(selectedCycleKey());
+  fillCycleSelects();
+  toast('Đã nạp lại dữ liệu '+monthLabel(selectedCycleKey()));
+});
+document.getElementById('cycleNextBtn').addEventListener('click', ()=>{
+  if(!confirm('Chốt số MỚI thành số CŨ cho tháng tiếp theo và đặt lại trạng thái "Chưa thu"?')) return;
+  const [y,m] = S.curMonth.split('-').map(Number);
+  const nd = new Date(y, m, 1);
+  const nextKey = `${nd.getFullYear()}-${String(nd.getMonth()+1).padStart(2,'0')}`;
+  if(S.months[nextKey] && S.months[nextKey].some(r=> statusOf(r)!=='empty' || r.paid) &&
+     !confirm(`${monthLabel(nextKey)} đã có dữ liệu. Tiếp tục sẽ GHI ĐÈ toàn bộ dữ liệu tháng đó. Vẫn chuyển?`)) return;
+  const nextRooms = rooms().map(r=>({ ...r,
+    elecOld: r.elecNew >= r.elecOld ? r.elecNew : r.elecOld,
+    waterOld: r.waterNew >= r.waterOld ? r.waterNew : r.waterOld,
+    elecNew:0, waterNew:0, paid:false }));
+  S.months[nextKey] = nextRooms;
+  S.curMonth = nextKey;
+  save(); renderAll();
+  fillCycleSelects();
+  toast('Đã chuyển sang '+monthLabel(nextKey));
+});
+document.getElementById('cycleDelBtn').addEventListener('click', ()=>{
+  const key = selectedCycleKey();
+  if(!S.months[key]){ toast('Tháng '+monthLabel(key)+' chưa có dữ liệu để xóa'); return; }
+  if(!confirm(`Xóa dữ liệu đã nạp của ${monthLabel(key)} (tên khách, SĐT, số điện nước, cọc, nợ...)?\nBảng giá, tài khoản, thông tin nhà trọ vẫn được giữ nguyên.`)) return;
+  // chỉ làm trống dữ liệu của tháng, giữ nguyên cài đặt giá & số phòng
+  S.months[key] = S.months[key].map((r,i)=>({ ...newRoom(i+1), roomType:r.roomType||'thuong',
+    rent:S.cfg.roomTemplates[r.roomType||'thuong'], deposit:0, depositNote:'' }));
+  if(S.baseline) delete S.baseline[key];
+  save(); renderAll(); fillCycleSelects();
+  toast('Đã xóa dữ liệu '+monthLabel(key)+' (giữ nguyên cài đặt)');
+});
+
+/* ---------------- Excel: cột đúng theo file mẫu Tháng 12 ---------------- */
+const XCOLS = ['Phòng số','Tên khách','Số nước mới','Số điện mới','Ghi chú','Số nước cũ','Số điện cũ','Tiền phòng',
+  'Điện thoại','Máy tính mạng dây','Số người (Tiền rác)','Tiền cọc','Ghi chú cọc','Nợ cũ','SĐT Zalo'];
+function roomsToAOA(list){
+  const aoa = [XCOLS];
+  list.forEach((r,i)=>{
+    aoa.push([i+1, r.tenant||'', r.waterNew, r.elecNew, r.note||'', r.waterOld, r.elecOld, r.rent,
+      r.wifiPhone?1:0, r.wifiPC?1:0, num(r.headcount), num(r.deposit), r.depositNote||'', num(r.debt), r.phone||'']);
+  });
+  return aoa;
+}
+function fillExportMonthSel(){
+  const sel = document.getElementById('exportMonthSel');
+  const keys = Object.keys(S.months).sort().reverse();
+  const cur = sel.value || S.curMonth;
+  sel.innerHTML = keys.map(k=>`<option value="${k}">${monthLabel(k)}</option>`).join('');
+  sel.value = keys.includes(cur) ? cur : S.curMonth;
+}
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  if(!await ensureLib('XLSX')){ toast(LIB_ERR); return; }
+  const key = document.getElementById('exportMonthSel').value || S.curMonth;
+  const list = S.months[key] || [];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(roomsToAOA(list));
+  ws['!cols'] = XCOLS.map(()=>({wch:14}));
+  XLSX.utils.book_append_sheet(wb, ws, 'DanhSach');
+  try{ saveWorkbook(wb, `QuanLyNhaTro_T${key}.xlsx`); toast('Đã xuất file Excel cho '+monthLabel(key)); }
+  catch(e){ toast('Lỗi xuất Excel: '+e.message); }
+});
+document.getElementById('dlTemplateBtn').addEventListener('click', async ()=>{
+  if(!await ensureLib('XLSX')){ toast(LIB_ERR); return; }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([XCOLS, ...SAMPLE_ROWS]);
+  ws['!cols'] = XCOLS.map((h,i)=>({wch: i===1||i===12 ? 20 : 14}));
+  XLSX.utils.book_append_sheet(wb, ws, 'Mau nhap lieu');
+  try{ saveWorkbook(wb, 'Mau_NhapLieu_T12-2026.xlsx'); toast('Đã tải file mẫu Mau_NhapLieu_T12-2026.xlsx'); }
+  catch(e){ toast('Lỗi tải file mẫu: '+e.message); }
+});
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('importTopBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('templateTopBtn').addEventListener('click', ()=> document.getElementById('dlTemplateBtn').click());
+function goHome(){
+  document.querySelectorAll('.overlay.on').forEach(o=>o.classList.remove('on'));
+  const key = (S.lastImport && S.months[S.lastImport]) ? S.lastImport : S.curMonth;
+  goToMonth(key); fillCycleSelects();
+  const nb = document.querySelector('.navbtn[data-v=rooms]'); if(nb) nb.click();
+  const sc = document.querySelector('.scroll'); if(sc) sc.scrollTop = 0; window.scrollTo(0,0);
+  toast('Trang chủ · '+monthLabel(key));
+}
+document.getElementById('homeBtn').addEventListener('click', goHome);
+document.getElementById('homeBtn').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); goHome(); } });
+document.getElementById('importFile').addEventListener('change', async (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  if(!await ensureLib('XLSX')){ toast(LIB_ERR); e.target.value=''; return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const wb = XLSX.read(fr.result, {type:'array'});
+      const A = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+      const header = (A[0]||[]).map(h=>noacc(String(h)).toLowerCase());
+      const has = (h, ...keys) => keys.every(k=>h.includes(k));
+      const find = (...keys) => header.findIndex(h => has(h, ...keys));
+      const findNot = (keys, notKeys) => header.findIndex(h => keys.every(k=>h.includes(k)) && notKeys.every(k=>!h.includes(k)));
+      const ci = {
+        tenant: find('ten','khach'),
+        wNew: find('nuoc','moi'), eNew: findNot(['dien','moi'],['thoai']),
+        note: findNot(['ghi','chu'],['coc']),
+        wOld: find('nuoc','cu'), eOld: findNot(['dien','cu'],['thoai']),
+        rent: find('tien','phong'),
+        wifiPhone: find('dien','thoai'),
+        wifiPC: find('may','tinh'),
+        headcount: find('so','nguoi'),
+        deposit: findNot(['tien','coc'],['ghi']),
+        depositNote: find('ghi','chu','coc'),
+        debt: find('no','cu'),
+        phone: header.findIndex(h=>h.includes('zalo')||h.includes('sdt'))
+      };
+      const out = [];
+      for(let i=1;i<A.length;i++){
+        const a = A[i]; if(!a || a.every(x=>String(x).trim()==='')) continue;
+        out.push(newRoomFromRow(a, ci, out.length+1));
+      }
+      if(!out.length) throw new Error('empty');
+      const mm = /(?:^|[^\d])(\d{1,2})[-_.\/](20\d{2})(?!\d)/.exec(f.name);
+      if(mm && Number(mm[1])>=1 && Number(mm[1])<=12) S.curMonth = mm[2]+'-'+String(mm[1]).padStart(2,'0');
+      S.months[S.curMonth] = out;
+      S.baseline = S.baseline || {};
+      S.baseline[S.curMonth] = clone(out); S.lastImport = S.curMonth;
+      save(); renderAll(); fillCycleSelects();
+      toast('Đã nạp '+out.length+' phòng vào '+monthLabel(S.curMonth)+' từ file Excel');
+    }catch(err){ toast('File Excel không đúng định dạng mẫu'); }
+    e.target.value = '';
+  };
+  fr.readAsArrayBuffer(f);
+});
+function newRoomFromRow(a, ci, n){
+  const g = (idx, def='') => idx>=0 && a[idx]!==undefined && a[idx]!=='' ? a[idx] : def;
+  return {
+    tenant: String(g(ci.tenant,'')),
+    phone: (()=>{ const raw = String(g(ci.phone,'')).trim(); const p = normPhone(raw); return p && okPhone(p) ? p : raw; })(),
+    roomType: num(g(ci.rent,0)) >= 2000000 ? 'kiot' : 'thuong',
+    rent: num(g(ci.rent,0)), elecOld: num(g(ci.eOld,0)), elecNew: num(g(ci.eNew,0)),
+    waterOld: num(g(ci.wOld,0)), waterNew: num(g(ci.wNew,0)),
+    wifiPhone: num(g(ci.wifiPhone,0))>0, wifiPC: num(g(ci.wifiPC,0))>0, headcount: num(g(ci.headcount,0)),
+    deposit: num(g(ci.deposit,0)), depositNote: String(g(ci.depositNote,'')), debt: num(g(ci.debt,0)),
+    extra: [], note: String(g(ci.note,'')), paid:false, locked:false
+  };
+}
+
+/* ---------------- xuất tất cả hóa đơn dạng ảnh (ZIP) ---------------- */
+document.getElementById('exportAllImgBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('exportAllImgBtn');
+  if(btn.disabled) return;
+  toast('Đang tải thư viện tạo ảnh...', 4000);
+  const [okH, okZ] = await Promise.all([ensureLib('html2canvas'), ensureLib('JSZip')]);
+  if(!okH || !okZ){ toast(LIB_ERR); return; }
+  const list = rooms().map((r,i)=>({r,i})).filter(x=> x.r.tenant || calcFromRoom(x.r).entered || x.r.paid);
+  const todo = list.length ? list : rooms().map((r,i)=>({r,i}));
+  btn.disabled = true; const oldTxt = btn.textContent;
+  const zip = new JSZip();
+  // khung chứa nằm trong khung nhìn nhưng phía sau nội dung, để html2canvas vẽ đúng
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;left:0;top:0;width:400px;z-index:-1;pointer-events:none;background:#fff';
+  document.body.appendChild(holder);
+  let done = 0, fail = 0;
+  try{
+    for(const {r,i} of todo){
+      const roomNo = pad2(i+1);
+      btn.textContent = `⏳ Đang tạo ${done+fail+1}/${todo.length}...`;
+      try{
+        const wrap = document.createElement('div');
+        wrap.className = 'invoice-card';
+        wrap.style.boxShadow = 'none';
+        wrap.innerHTML = invoiceInnerHTML(r, roomNo).html;
+        holder.innerHTML = ''; holder.appendChild(wrap);
+        await new Promise(res=>setTimeout(res, 80));
+        const imgs = [...wrap.querySelectorAll('img')];
+        await Promise.all(imgs.map(im=> im.complete ? 1 : new Promise(res=>{ im.onload=im.onerror=res; })));
+        const canvas = await html2canvas(wrap, { backgroundColor:'#ffffff', scale:2, useCORS:true, logging:false,
+          onclone: d=>{ d.documentElement.setAttribute('data-theme','light'); d.documentElement.setAttribute('data-style','flat'); d.documentElement.style.colorScheme='light'; } });
+        const blob = await new Promise(res=>canvas.toBlob(res, 'image/png'));
+        if(!blob) throw new Error('canvas rỗng');
+        zip.file(`HoaDon_P${roomNo}${r.tenant?'_'+noacc(r.tenant).replace(/\s+/g,''):''}.png`, blob);
+        done++;
+      }catch(e){ fail++; console.error('Phòng '+roomNo, e); }
+    }
+    if(!done) throw new Error('không tạo được ảnh nào');
+    const zipBlob = await zip.generateAsync({type:'blob'});
+    dlBlob(zipBlob, `HoaDonAnh_T${S.curMonth}.zip`);
+    toast(`Đã tải ZIP ${done} hóa đơn` + (fail?` (lỗi ${fail} phòng)`:''));
+  }catch(e){ toast('Lỗi xuất ảnh: '+e.message); }
+  finally{ holder.remove(); btn.disabled = false; btn.textContent = oldTxt; }
+});
+
+/* ---------------- gửi Zalo lần lượt ---------------- */
+async function roomInvoiceBlob(r, roomNo){
+  if(!await ensureLib('html2canvas')) throw new Error('thiếu thư viện');
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;left:0;top:0;width:400px;z-index:-1;pointer-events:none;background:#fff';
+  const wrap = document.createElement('div'); wrap.className = 'invoice-card'; wrap.style.boxShadow = 'none';
+  wrap.innerHTML = invoiceInnerHTML(r, roomNo).html;
+  holder.appendChild(wrap); document.body.appendChild(holder);
+  try{
+    await new Promise(res=>setTimeout(res, 80));
+    await Promise.all([...wrap.querySelectorAll('img')].map(im=> im.complete ? 1 : new Promise(res=>{ im.onload=im.onerror=res; })));
+    const canvas = await html2canvas(wrap, { backgroundColor:'#ffffff', scale:2, useCORS:true, logging:false,
+      onclone: d=>{ d.documentElement.setAttribute('data-theme','light'); d.documentElement.setAttribute('data-style','flat'); d.documentElement.style.colorScheme='light'; } });
+    const blob = await new Promise(res=>canvas.toBlob(res, 'image/png'));
+    if(!blob) throw new Error('canvas rỗng');
+    return blob;
+  } finally { holder.remove(); }
+}
+const zaloSent = new Set();
+function renderZaloList(){
+  const only = document.getElementById('zaloOnlyUnpaid').classList.contains('on');
+  const rows = rooms().map((r,i)=>({r,i})).filter(x=> x.r.tenant || calcFromRoom(x.r).entered)
+    .filter(x=> !only || !x.r.paid);
+  document.getElementById('zaloList').innerHTML = rows.map(({r,i})=>{
+    const P = pad2(i+1), ph = normPhone(r.phone), ok = ph && okPhone(ph), key = S.curMonth+'#'+i;
+    return `<div class="mh-row"><span style="min-width:0"><b style="font-family:inherit">P.${P} ${esc(r.tenant||'')}</b><br><small style="color:var(--mut)">${ok?fmtPhone(ph):'⚠️ Chưa có SĐT Zalo đúng'} · ${fmt(calcFromRoom(r).total)}</small></span>
+      <button class="btn xs" style="flex:none;width:auto" data-zi="${i}" ${ok?'':'disabled'}>${zaloSent.has(key)?'✓ Gửi lại':'Gửi'}</button></div>`;
+  }).join('') || '<div style="color:var(--mut);text-align:center;padding:14px 0">Không có phòng nào cần gửi</div>';
+  document.querySelectorAll('#zaloList [data-zi]').forEach(b=> b.addEventListener('click', ()=> sendZaloRoom(Number(b.dataset.zi), b)));
+}
+function sendZaloRoom(i, btn){
+  const r = rooms()[i], P = pad2(i+1), p = normPhone(r.phone);
+  // mở Zalo & bắt đầu chép clipboard ngay trong cú bấm để trình duyệt không chặn
+  try{ window.open('https://zalo.me/'+p, '_blank', 'noopener'); }catch(e){}
+  const promise = roomInvoiceBlob(r, P);
+  let copied = false;
+  const finish = async ()=>{
+    try{
+      if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+        await navigator.clipboard.write([new ClipboardItem({'image/png': promise})]); copied = true;
+      }
+    }catch(e){}
+    try{
+      const blob = await promise;
+      if(!copied) dlBlob(blob, `HoaDon_P${P}_T${S.curMonth}.png`);
+      zaloSent.add(S.curMonth+'#'+i); btn.textContent = '✓ Gửi lại';
+      toast(copied ? `✅ Đã chép ảnh P.${P}. Dán (Ctrl+V) vào chat Zalo ${fmtPhone(p)} rồi Enter.` : `📥 Đã tải ảnh P.${P}, hãy chọn gửi ảnh trong Zalo.`, 6000);
+    }catch(e){ toast('Không tạo được ảnh P.'+P+': '+e.message); }
+  };
+  finish();
+}
+document.getElementById('zaloBulkBtn').addEventListener('click', ()=>{ renderZaloList(); document.getElementById('zaloOverlay').classList.add('on'); });
+document.getElementById('zaloCloseBtn').addEventListener('click', ()=> document.getElementById('zaloOverlay').classList.remove('on'));
+document.getElementById('zaloOnlyUnpaid').addEventListener('click', function(){ this.classList.toggle('on'); renderZaloList(); });
+
+/* ---------------- sao lưu / khôi phục ---------------- */
+document.getElementById('backupBtn').addEventListener('click', ()=>{
+  const d = new Date(), stamp = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  dlBlob(new Blob([JSON.stringify(S)], {type:'application/json'}), `QuanLyNhaTro_SaoLuu_${stamp}.json`);
+  toast('Đã tải file sao lưu toàn bộ dữ liệu');
+});
+document.getElementById('restoreBtn').addEventListener('click', ()=> document.getElementById('restoreFile').click());
+document.getElementById('restoreFile').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const fr = new FileReader();
+  fr.onload = ()=>{
+    try{
+      const d = JSON.parse(fr.result);
+      if(!d || typeof d.months!=='object' || !d.cfg || !Object.keys(d.months).length) throw new Error('bad');
+      if(!confirm(`Khôi phục ${Object.keys(d.months).length} tháng dữ liệu từ file này? Dữ liệu hiện tại sẽ bị thay thế.`)) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      location.reload();
+    }catch(err){ toast('File sao lưu không hợp lệ'); }
+    e.target.value = '';
+  };
+  fr.readAsText(f);
+});
+
+/* ---------------- xuất tất cả hóa đơn dạng Excel (1 file, mỗi phòng 1 dòng) ---------------- */
+document.getElementById('exportAllXlsBtn').addEventListener('click', async ()=>{
+  if(!await ensureLib('XLSX')){ toast(LIB_ERR); return; }
+  const head = ['Phòng','Tên khách','SĐT Zalo','Điện (số)','Tiền điện','Nước (khối)','Tiền nước','Wifi','Rác','Tiền phòng','Cọc/Giảm trừ','Nợ cũ','Khoản khác','Tổng thanh toán','Trạng thái'];
+  const aoa = [head];
+  rooms().forEach((r,i)=>{
+    const it = roomItems(r), c = calcFromRoom(r);
+    const find = l => it.filter(x=>x.label.startsWith(l)).reduce((s,x)=>s+x.amount,0);
+    const known = ['Điện','Nước','Wifi','Rác','Tiền phòng','Nợ cũ'];
+    const dep = (num(r.deposit)!==0) ? -Math.abs(num(r.deposit)) : 0;
+    const other = it.filter(x=> !known.some(k=>x.label.startsWith(k)) && x.label !== (r.depositNote||'Tiền cọc')).reduce((s,x)=>s+x.amount,0);
+    const st = statusOf(r);
+    const row = i+2;
+    aoa.push([pad2(i+1), r.tenant||'', r.phone||'', Math.max(0,num(r.elecNew)-num(r.elecOld)), find('Điện'),
+      Math.max(0,num(r.waterNew)-num(r.waterOld)), find('Nước'), find('Wifi'), find('Rác'), num(r.rent), dep, num(r.debt), other,
+      c.total, st==='paid'?'Đã thu':st==='unpaid'?'Chưa thu':'Chưa nhập']);
+  });
+  const n = aoa.length;
+  const sumRow = ['TỔNG CỘNG','','','', ...[4,5,6,7,8,9,10,11,12,13].map(ci=>{
+    const col = XLSX.utils.encode_col(ci);
+    let v = 0; for(let k=1;k<n;k++) v += num(aoa[k][ci]);
+    return { t:'n', v, f:`SUM(${col}2:${col}${n})` };
+  }), ''];
+  // cột 3 (Điện số) và 5 (Nước khối) cũng cộng
+  [3,5].forEach(ci=>{ const col = XLSX.utils.encode_col(ci); let v=0; for(let k=1;k<n;k++) v+=num(aoa[k][ci]); sumRow[ci] = { t:'n', v, f:`SUM(${col}2:${col}${n})` }; });
+  aoa.push(sumRow);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = head.map((h,i)=>({wch: i===1?22 : i===2?14 : 13}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'HoaDon_'+S.curMonth);
+  try{ saveWorkbook(wb, `HoaDonTongHop_T${S.curMonth}.xlsx`); toast('Đã xuất Excel tất cả hóa đơn '+monthLabel(S.curMonth)); }
+  catch(e){ toast('Lỗi xuất Excel: '+e.message); }
+});
+
+/* ---------------- lịch sử các tháng ---------------- */
+function renderHistory(){
+  const el = document.getElementById('monthsHist');
+  const keys = histKeys().reverse();
+  let sum = 0;
+  const rows = keys.map(k=>{
+    let t=0; S.months[k].forEach(r=>{ t += calcFromRoom(r).total; });
+    sum += t;
+    return `<div class="mh-row"><span>${monthLabel(k)}</span><b>${fmt(t)}</b></div>`;
+  }).join('');
+  el.innerHTML = rows
+    ? rows + `<div class="mh-row mh-total"><span>Tổng cộng ${keys.length} tháng</span><b>${fmt(sum)}</b></div>`
+    : '<div style="color:var(--mut);font-size:.88rem;text-align:center;padding:10px 0">Chưa có dữ liệu</div>';
+}
+/* chỉ tính các tháng đã có dữ liệu thật (có ít nhất 1 phòng đã nhập số) */
+function histKeys(){
+  return Object.keys(S.months).sort().filter(k=> S.months[k].some(r=> statusOf(r)!=='empty' || r.paid));
+}
+document.getElementById('histClearBtn').addEventListener('click', ()=>{
+  const keys = histKeys();
+  if(!keys.length){ toast('Lịch sử đang trống'); return; }
+  if(!confirm('Xóa TOÀN BỘ lịch sử ' + keys.length + ' tháng (dữ liệu hóa đơn, số điện nước, đã thu)?\nBảng giá, tài khoản, thông tin nhà trọ và giao diện vẫn giữ nguyên.\nKhông thể hoàn tác — nên sao lưu trước!')) return;
+  const cur = S.curMonth, n = (S.months[cur]||[]).length || 10, types = (S.months[cur]||[]).map(r=>r.roomType||'thuong');
+  S.months = {};
+  S.months[cur] = Array.from({length:n},(_,i)=>({ ...newRoom(i+1), roomType:types[i]||'thuong', rent:S.cfg.roomTemplates[types[i]||'thuong'], deposit:0, depositNote:'' }));
+  S.baseline = {}; S.lastImport = '';
+  save(); renderAll(); fillCycleSelects();
+  toast('Đã xóa toàn bộ lịch sử');
+});
+document.getElementById('exportHistBtn').addEventListener('click', async ()=>{
+  if(!await ensureLib('XLSX')){ toast(LIB_ERR); return; }
+  const keys = histKeys();
+  if(!keys.length){ toast('Chưa có dữ liệu tháng nào để xuất'); return; }
+  const aoa = [['Tháng','Số phòng','Tổng doanh thu','Đã thu','Còn lại','Lũy kế tổng tiền']];
+  let cum = 0;
+  keys.forEach((k,i)=>{
+    let total=0, paid=0;
+    S.months[k].forEach(r=>{ const c=calcFromRoom(r); total+=c.total; if(r.paid) paid+=c.total; });
+    cum += total;
+    const r = i+2;
+    aoa.push([monthLabel(k), S.months[k].length, total, paid,
+      { t:'n', v:total-paid, f:`C${r}-D${r}` },
+      { t:'n', v:cum, f: i===0 ? `C${r}` : `F${r-1}+C${r}` }]);
+  });
+  const n = keys.length + 1;
+  const col = (c)=>{ let v=0; for(let k=1;k<aoa.length;k++){ const x=aoa[k][c]; v += typeof x==='object' ? x.v : num(x); } return { t:'n', v, f:`SUM(${'ABCDEF'[c]}2:${'ABCDEF'[c]}${n})` }; };
+  aoa.push([`TỔNG CỘNG (${keys.length} tháng)`, col(1), col(2), col(3), col(4), col(2)]);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:26},{wch:10},{wch:18},{wch:16},{wch:16},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws, 'LichSu');
+  try{ saveWorkbook(wb, 'QuanLyNhaTro_TongDoanhThu.xlsx'); toast('Đã xuất file tổng doanh thu (kèm tổng các tháng)'); }
+  catch(e){ toast('Lỗi xuất Excel: '+e.message); }
+});
+
+/* ---------------- biểu đồ ---------------- */
+let pieChart, elecChart, waterChart; const moneyCharts = {};
+function renderCharts(){
+  if(typeof Chart === 'undefined') return;
+  const rs = rooms();
+  const labels = rs.map((r,i)=>pad2(i+1));
+  const elec = rs.map(r=>Math.max(0,num(r.elecNew)-num(r.elecOld)));
+  const water = rs.map(r=>Math.max(0,num(r.waterNew)-num(r.waterOld)));
+  const elecAmt = rs.map(r=>roomItems(r)[0].amount);
+  const waterAmt = rs.map(r=>roomItems(r)[1].amount);
+  const rent = rs.map(r=>num(r.rent));
+
+  function maxIdx(arr){ let mi=0; arr.forEach((v,i)=>{ if(v>arr[mi]) mi=i; }); return arr.length && arr[mi]>0 ? mi : -1; }
+  const sumOf = a => a.reduce((s,v)=>s+v,0);
+  // 3 biểu đồ cột riêng: tiền phòng / tiền điện / tiền nước (đ)
+  [['chartRent','rentHint',rent,'Tiền phòng','#0f6e52','#6ee7b7'],
+   ['chartElecAmt','elecAmtHint',elecAmt,'Tiền điện','#ea580c','#fdba74'],
+   ['chartWaterAmt','waterAmtHint',waterAmt,'Tiền nước','#2563eb','#93c5fd']].forEach(([id,hintId,data,label,cMax,cNorm])=>{
+    if(moneyCharts[id]) moneyCharts[id].destroy();
+    const mi = maxIdx(data);
+    document.getElementById(hintId).textContent = `Tổng ${label.toLowerCase()}: ${fmt(sumOf(data))}` + (mi>=0 ? ` · cao nhất P.${labels[mi]} (${fmt(data[mi])})` : '');
+    moneyCharts[id] = new Chart(document.getElementById(id), { type:'bar',
+      data:{ labels, datasets:[{ label, data, backgroundColor:data.map((_,i)=> i===mi ? cMax : cNorm), borderRadius:5 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>' '+label+': '+fmt(c.parsed.y)}}},
+        scales:{ y:{beginAtZero:true, ticks:{callback:v=>nfmt(v)}} } } });
+  });
+
+  const eMax = maxIdx(elec), wMax = maxIdx(water);
+  const ctxE = document.getElementById('chartElec');
+  if(elecChart) elecChart.destroy();
+  elecChart = new Chart(ctxE, { type:'bar', data:{ labels, datasets:[{
+      label:'Điện (kWh)', data:elec,
+      backgroundColor: elec.map((_,i)=> i===eMax ? '#ea580c' : '#fdba74')
+  }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+      title:{display:true, text: eMax>=0 ? `Nhiều nhất P.${labels[eMax]} (${nfmt(elec[eMax])} kWh)` : 'Chưa có dữ liệu', font:{size:11} }
+  }, scales:{ y:{beginAtZero:true} } } });
+
+  const ctxW = document.getElementById('chartWater');
+  if(waterChart) waterChart.destroy();
+  waterChart = new Chart(ctxW, { type:'bar', data:{ labels, datasets:[{
+      label:'Nước (m³)', data:water,
+      backgroundColor: water.map((_,i)=> i===wMax ? '#be185d' : '#f9a8d4')
+  }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+      title:{display:true, text: wMax>=0 ? `Nhiều nhất P.${labels[wMax]} (${nfmt(water[wMax])} m³)` : 'Chưa có dữ liệu', font:{size:11} }
+  }, scales:{ y:{beginAtZero:true} } } });
+
+  let paidCount=0, unpaidCount=0, emptyCount=0;
+  rs.forEach(r=>{ const s=statusOf(r); if(s==='paid')paidCount++; else if(s==='unpaid')unpaidCount++; else emptyCount++; });
+  const ctxP = document.getElementById('chartPie');
+  if(pieChart) pieChart.destroy();
+  pieChart = new Chart(ctxP, { type:'doughnut', data:{ labels:['Đã thu','Chưa thu','Chưa nhập'], datasets:[{ data:[paidCount,unpaidCount,emptyCount], backgroundColor:['#0f8a5f','#f59e0b','#9ca3af'] }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} } });
+}
+
+/* ---------------- dữ liệu mẫu Tháng 12/2026 (nạp khi mở app lần đầu & dùng làm file mẫu) ---------------- */
+const SAMPLE_KEY = '2026-12';
+const SAMPLE_ROWS = [
+  [1,'Kiot 1 Mão',126,11189,'',123,10994,2650000,1,0,2,0,'',0,'0384680771'],
+  [2,'Liên',154,774,'',146,555,1300000,1,0,1,0,'',0,'0393157839'],
+  [3,'Anh Thọ',309,384,'',301,294,1300000,0,1,2,1000000,'Phí quản lý trọ',0,'0978144450'],
+  [4,'Anh Trường',303,13062,'',292,12856,1300000,1,0,2,0,'',0,'0973829445'],
+  [5,'Nghĩa',192,6170,'',190,6095,1300000,1,0,1,0,'',0,'0328867787'],
+  [6,'Kiot 6 Chú Điền',387,14566,'',373,14273,2650000,1,0,2,0,'',0,'0365635587'],
+  [7,'Ku Củ Chi',0,1300,'',0,1300,1300000,0,0,1,0,'',0,'0909123456'],
+  [8,'Anh Sơn',51,5716,'',45,5621,1300000,1,0,1,0,'',0,'0902456789'],
+  [9,'Phụng',147,6222,'',140,6005,1300000,1,0,1,0,'',0,'0971267185'],
+  [10,'Bắp',250,8979,'',243,8720,1300000,0,0,2,0,'',0,'0941428900']
+];
+function sampleRooms(){
+  const ci = { tenant:1, wNew:2, eNew:3, note:4, wOld:5, eOld:6, rent:7, wifiPhone:8, wifiPC:9, headcount:10, deposit:11, depositNote:12, debt:13, phone:14 };
+  return SAMPLE_ROWS.map((a,i)=> newRoomFromRow(a, ci, i+1));
+}
+if(!localStorage.getItem(STORAGE_KEY)){
+  S.curMonth = SAMPLE_KEY;
+  S.months = { [SAMPLE_KEY]: sampleRooms() };
+  S.baseline = { [SAMPLE_KEY]: clone(S.months[SAMPLE_KEY]) };
+  S.lastImport = SAMPLE_KEY;
+}
+
+/* ---------------- đa ngôn ngữ (giao diện tĩnh: menu, nhãn, nút) ---------------- */
+const I18N = {
+  en: {
+    'tb.style':'Theme', 'nav.rooms':'Rooms', 'nav.reports':'Reports', 'nav.settings':'Settings',
+    'rooms.total':'💰 Total due', 'common.paid':'✅ Paid', 'common.left':'🕒 Remaining',
+    'rooms.progress':'✅ Meter progress', 'rooms.elecSum':'⚡ Electric used', 'rooms.waterSum':'💧 Water used', 'rooms.count':'🏠 Rooms',
+    'rooms.list':'Room list ', 'rooms.tpl':'📄 Download Template', 'rooms.import':'📥 Import Data File', 'rooms.add':'+ Add Room',
+    'rooms.search':'Search room, tenant...', 'tab.all':'All', 'tab.empty':'Not entered', 'tab.unpaid':'Unpaid', 'tab.paid':'Paid',
+    'rep.total':'Total revenue', 'common.paid2':'Paid', 'common.left2':'Remaining', 'rooms.count2':'Rooms',
+    'rep.rentChart':'🏠 Rent by room', 'rep.elecChart':'⚡ Electricity cost by room', 'rep.waterChart':'💧 Water cost by room',
+    'rep.usageChart':'⚡💧 Electric & water usage', 'rep.pieChart':'🥧 Payment status', 'rep.history':'🗓️ Monthly history',
+    'set.info':'🏠 Property info', 'set.houseName':'Property name', 'set.foot':'Invoice footer note',
+    'set.svc':'📋 Service rates & room templates', 'set.bank':'💳 Receiving account (VietQR)',
+    'set.look':'🎨 Appearance', 'set.excel':'📁 Excel data', 'set.backup':'💾 Backup & restore',
+    'set.bulk':'🧾 Bulk invoice export', 'set.cycle':'🗓️ Close month & roll over',
+    'room.tenant':'Tenant name', 'room.tenantPh':'Tenant name...', 'room.phone':'Zalo phone', 'room.type':'Room type', 'room.rent':'Rent (đ)',
+    'room.elecOld':'Previous electric (kWh)', 'room.elecNew':'New electric (kWh)', 'room.waterOld':'Previous water (m³)', 'room.waterNew':'New water (m³)',
+    'room.headcount':'Occupants (for trash fee)', 'room.depositNote':'Deposit note', 'room.depositNotePh':'E.g.: Management fee',
+    'room.debt':'Previous debt (đ)', 'room.note':'Internal note (not printed)', 'room.notePh':'Additional note...',
+    'zalo.title':'📨 Send invoice via Zalo'
+  },
+  zh: {
+    'tb.style':'主题', 'nav.rooms':'房间', 'nav.reports':'报表', 'nav.settings':'设置',
+    'rooms.total':'💰 应收总额', 'common.paid':'✅ 已收', 'common.left':'🕒 剩余',
+    'rooms.progress':'✅ 抄表进度', 'rooms.elecSum':'⚡ 总用电', 'rooms.waterSum':'💧 总用水', 'rooms.count':'🏠 房间数',
+    'rooms.list':'房间列表 ', 'rooms.tpl':'📄 下载模板', 'rooms.import':'📥 导入数据文件', 'rooms.add':'+ 添加房间',
+    'rooms.search':'搜索房间、租客...', 'tab.all':'全部', 'tab.empty':'未录入', 'tab.unpaid':'未收', 'tab.paid':'已收',
+    'rep.total':'总收入', 'common.paid2':'已收', 'common.left2':'剩余', 'rooms.count2':'房间数',
+    'rep.rentChart':'🏠 各房间租金', 'rep.elecChart':'⚡ 各房间电费', 'rep.waterChart':'💧 各房间水费',
+    'rep.usageChart':'⚡💧 水电用量统计', 'rep.pieChart':'🥧 收款状态', 'rep.history':'🗓️ 月度历史',
+    'set.info':'🏠 房屋信息', 'set.houseName':'房屋名称', 'set.foot':'账单底部说明',
+    'set.svc':'📋 服务单价与房型模板', 'set.bank':'💳 收款账户（VietQR）',
+    'set.look':'🎨 外观', 'set.excel':'📁 Excel 数据', 'set.backup':'💾 备份与恢复',
+    'set.bulk':'🧾 批量导出账单', 'set.cycle':'🗓️ 结月 & 进入新周期',
+    'room.tenant':'租客姓名', 'room.tenantPh':'租客姓名...', 'room.phone':'Zalo 电话', 'room.type':'房型', 'room.rent':'租金（元）',
+    'room.elecOld':'上期电表 (kWh)', 'room.elecNew':'本期电表 (kWh)', 'room.waterOld':'上期水表 (m³)', 'room.waterNew':'本期水表 (m³)',
+    'room.headcount':'住户人数（垃圾费）', 'room.depositNote':'押金备注', 'room.depositNotePh':'例如：管理费',
+    'room.debt':'旧欠款（元）', 'room.note':'内部备注（不打印）', 'room.notePh':'补充备注...',
+    'zalo.title':'📨 通过 Zalo 发送账单'
+  }
+};
+function curLang(){ return (S.cfg && S.cfg.lang) || 'vi'; }
+function applyI18n(){
+  const lang = curLang(), dict = I18N[lang] || {};
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    if(el.children.length){
+      // phần tử có con (VD tiêu đề kèm số đếm): chỉ đổi node văn bản đầu tiên, giữ nguyên con
+      const tn = [...el.childNodes].find(n=>n.nodeType===3 && n.textContent.trim());
+      if(tn){ if(!el.dataset.viText) el.dataset.viText = tn.textContent; tn.textContent = (dict[el.dataset.i18n] || el.dataset.viText); }
       return;
     }
-    const status = document.getElementById('syncStatus');
-    status.innerText = '⏳ Đang đồng bộ dữ liệu từ Google Sheets...';
-    try {
-      const res = await fetch(appData.sheetUrl);
-      const data = await res.json();
-      if (data && data.rooms) {
-        const currentUrl = appData.sheetUrl;
-        appData = { ...appData, ...data, sheetUrl: currentUrl };
-        saveLocal();
-        syncInputsFromData();
-        renderTable();
-        status.innerText = '✅ Đã đồng bộ dữ liệu mới nhất từ Google Sheets!';
-      } else {
-        status.innerText = '⚠️ Google Sheets chưa có dữ liệu.';
+    if(!el.dataset.viText) el.dataset.viText = el.textContent;
+    el.textContent = dict[el.dataset.i18n] || el.dataset.viText;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const k = el.dataset.i18nPh; if(!el.dataset.viPh) el.dataset.viPh = el.placeholder;
+    el.placeholder = dict[k] || el.dataset.viPh;
+  });
+  const code = LANGS[lang] || LANGS.vi;
+  document.getElementById('langPillCode').textContent = code[0];
+  document.getElementById('langPillName').textContent = code[1];
+  document.documentElement.lang = lang;
+}
+/* ---------------- thanh nút Giao diện / Ngôn ngữ (popup xổ xuống) ---------------- */
+function closeAllPops(){ document.querySelectorAll('.popmenu.on').forEach(p=>p.classList.remove('on')); }
+function renderStylePop(){
+  const L = lookState();
+  document.getElementById('stylePopMenu').innerHTML =
+    '<div class="popsep">Kiểu trình bày</div>' +
+    Object.entries(LK_STYLES).map(([k,v])=>`<button type="button" class="popitem ${L.style===k?'on':''}" data-st="${k}">${v}<span class="ck">${L.style===k?'✓':''}</span></button>`).join('') +
+    '<div class="popsep">Kiểu hóa đơn</div>' +
+    Object.entries(LK_INVS).map(([k,v])=>`<button type="button" class="popitem ${L.inv===k?'on':''}" data-iv="${k}">${v}<span class="ck">${L.inv===k?'✓':''}</span></button>`).join('') +
+    '<div class="popsep">Chế độ hiển thị</div>' +
+    Object.entries(LK_MODES).map(([k,v])=>`<button type="button" class="popitem ${L.mode===k?'on':''}" data-md="${k}">${v}<span class="ck">${L.mode===k?'✓':''}</span></button>`).join('');
+  document.querySelectorAll('#stylePopMenu [data-st]').forEach(b=>b.addEventListener('click', ()=>{ lookState().style=b.dataset.st; save(); applyTheme(); initLookForm(); renderStylePop(); refreshInvoicePreview(); if(typeof renderCharts==='function') renderCharts(); }));
+  document.querySelectorAll('#stylePopMenu [data-iv]').forEach(b=>b.addEventListener('click', ()=>{ lookState().inv=b.dataset.iv; save(); applyTheme(); initLookForm(); renderStylePop(); refreshInvoicePreview(); }));
+  document.querySelectorAll('#stylePopMenu [data-md]').forEach(b=>b.addEventListener('click', ()=>{ lookState().mode=b.dataset.md; save(); applyTheme(); initLookForm(); renderStylePop(); }));
+}
+function renderLangPop(){
+  const lang = curLang();
+  document.getElementById('langPopMenu').innerHTML = Object.entries(LANGS).map(([k,v])=>
+    `<button type="button" class="popitem ${lang===k?'on':''}" data-lg="${k}"><span class="lbadge">${v[0]}</span>&nbsp;${v[1]}<span class="ck">${lang===k?'✓':''}</span></button>`).join('');
+  document.querySelectorAll('#langPopMenu [data-lg]').forEach(b=>b.addEventListener('click', ()=>{ S.cfg.lang = b.dataset.lg; save(); applyI18n(); renderLangPop(); closeAllPops(); }));
+}
+document.getElementById('stylePillBtn').addEventListener('click', e=>{ e.stopPropagation(); const m=document.getElementById('stylePopMenu'); const was=m.classList.contains('on'); closeAllPops(); if(!was){ renderStylePop(); m.classList.add('on'); } });
+document.getElementById('langPillBtn').addEventListener('click', e=>{ e.stopPropagation(); const m=document.getElementById('langPopMenu'); const was=m.classList.contains('on'); closeAllPops(); if(!was){ renderLangPop(); m.classList.add('on'); } });
+document.addEventListener('click', closeAllPops);
+
+
+/* ---------------- đọc chỉ số điện / nước: camera OCR · nhập tay · giọng nói ---------------- */
+LIB_SRC.Tesseract = ['https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'];
+/* "một trăm hai mươi ba" / "không một hai ba" / "123" -> số */
+function parseSpokenNumber(text){
+  let t = noacc(String(text||'')).toLowerCase().replace(/đ/g,'d');
+  if(/\d/.test(t)){
+    t = t.replace(/(\d)[\s.,](?=\d)/g,'$1');
+    const m = t.match(/\d+/g);
+    if(m) return Number(m.sort((a,b)=>b.length-a.length)[0]);
+  }
+  const U = { khong:0, mot:1, hai:2, ba:3, bon:4, tu:4, nam:5, lam:5, sau:6, bay:7, tam:8, chin:9 };
+  const toks = t.replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean);
+  if(!toks.length) return null;
+  const known = toks.filter(w=> w in U || ['muoi','tram','nghin','ngan','trieu','linh','le','lẻ'].includes(w));
+  if(!known.length) return null;
+  // đọc từng chữ số: "không một hai ba"
+  if(known.length>=2 && known.every(w=> w in U) && toks.length===known.length){
+    return Number(known.map(w=>U[w]).join(''));
+  }
+  let total=0, section=0, num=null;
+  for(const w of known){
+    if(w in U){ num = U[w]; }
+    else if(w==='muoi'){ if(num==null) section += 10; else { section += num*10; num = null; } }
+    else if(w==='tram'){ section += (num==null?1:num)*100; num = null; }
+    else if(w==='nghin' || w==='ngan'){ total += (section + (num||0))*1000; section = 0; num = null; }
+    else if(w==='trieu'){ total += (section + (num||0))*1000000; section = 0; num = null; }
+  }
+  return total + section + (num||0);
+}
+(function(){
+  const g = id=>document.getElementById(id);
+  let kind = 'elec', stream = null, rec = null, worker = null, skipOnce = false;
+  const show = id=>{ ['mtrStep1','mtrStepCam','mtrStepRes','mtrStepVoice'].forEach(s=> g(s).style.display = (s===id?'block':'none')); };
+  const field = ()=> g(kind==='elec' ? 'rElecNew' : 'rWaterNew');
+  const oldVal = ()=> parseMoney(g(kind==='elec' ? 'rElecOld' : 'rWaterOld').value);
+  function stopMedia(){
+    if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
+    if(rec){ try{ rec.abort(); }catch(e){} rec = null; }
+    g('mtrMic').classList.remove('rec');
+  }
+  function closeMeter(){ stopMedia(); g('meterOverlay').classList.remove('on'); }
+  function openMeter(k, force){
+    if(!force && curLocked) return;
+    kind = k; stopMedia();
+    const P = pad2(curRoomIdx+1);
+    g('mtrTitle').textContent = (k==='elec' ? '⚡ Chỉ số điện mới' : '💧 Chỉ số nước mới') + ' · Phòng ' + P;
+    g('mtrSub').textContent = 'Chỉ số cũ: ' + nfmt(oldVal()) + (k==='elec' ? ' kWh' : ' m³') + '. Chọn cách nhập chỉ số mới:';
+    g('mtrAskSw').classList.toggle('on', S.cfg.meterAsk === false);
+    show('mtrStep1'); g('meterOverlay').classList.add('on');
+  }
+  function showResult(value, opts){
+    opts = opts || {};
+    g('mtrImgWrap').style.display = opts.img ? 'block' : 'none';
+    if(opts.img) g('mtrImg').src = opts.img;
+    g('mtrStatus').textContent = opts.status || '';
+    const chips = g('mtrChips'); chips.innerHTML = '';
+    (opts.cands||[]).forEach(c=>{
+      const b = document.createElement('button'); b.type='button'; b.className='chip'; b.textContent = nfmt(c);
+      b.addEventListener('click', ()=>{ setMoney(g('mtrVal'), c); checkVal(); });
+      chips.appendChild(b);
+    });
+    setMoney(g('mtrVal'), value||0); checkVal(); show('mtrStepRes');
+    setTimeout(()=>g('mtrVal').select(), 50);
+  }
+  function checkVal(){
+    const v = parseMoney(g('mtrVal').value), o = oldVal();
+    const w = g('mtrWarn');
+    if(v < o){ w.textContent = `⚠️ Chỉ số mới (${nfmt(v)}) nhỏ hơn chỉ số cũ (${nfmt(o)}). Hãy kiểm tra lại.`; w.style.display='block'; }
+    else if(v>0){ w.textContent = `Tiêu thụ: ${nfmt(v-o)} ${kind==='elec'?'kWh':'m³'}`; w.style.display='block'; w.style.color='var(--ok)'; return; }
+    else w.style.display='none';
+    w.style.color='#dc2626';
+  }
+  bindMoneyInput(g('mtrVal')); g('mtrVal').addEventListener('input', checkVal);
+
+  /* ---- OCR ---- */
+  function prep(src, sx, sy, sw, sh, invert){
+    const maxW = 1100, scale = Math.min(2.5, Math.max(1, 110/sh), maxW/sw);
+    const c = document.createElement('canvas'); c.width = Math.round(sw*scale); c.height = Math.round(sh*scale);
+    const x = c.getContext('2d', { willReadFrequently:true });
+    x.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const im = x.getImageData(0,0,c.width,c.height), d = im.data, n = c.width*c.height, gray = new Uint8Array(n), hist = new Array(256).fill(0);
+    for(let i=0,p=0;i<n;i++,p+=4){
+      let r=d[p], gg=d[p+1], b=d[p+2];
+      if(r>140 && gg<115 && b<115){ r=gg=b=255; }          // chữ số đỏ (phần thập phân) -> coi như nền
+      const v = (0.299*r + 0.587*gg + 0.114*b)|0; gray[i]=v; hist[v]++;
+    }
+    let sum=0; for(let i=0;i<256;i++) sum+=i*hist[i];
+    let sB=0,wB=0,mx=0,th=127;
+    for(let i=0;i<256;i++){ wB+=hist[i]; if(!wB) continue; const wF=n-wB; if(!wF) break; sB+=i*hist[i];
+      const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>mx){ mx=v; th=i; } }
+    for(let i=0,p=0;i<n;i++,p+=4){ let v = gray[i] > th ? 255 : 0; if(invert) v = 255 - v; d[p]=d[p+1]=d[p+2]=v; d[p+3]=255; }
+    x.putImageData(im,0,0);
+    // viền trắng để Tesseract đọc tốt hơn
+    const o = document.createElement('canvas'); o.width = c.width+40; o.height = c.height+40;
+    const ox = o.getContext('2d'); ox.fillStyle='#fff'; ox.fillRect(0,0,o.width,o.height); ox.drawImage(c,20,20);
+    return o;
+  }
+  async function getWorker(){
+    if(worker) return worker;
+    if(!await ensureLib('Tesseract')) throw new Error('Không tải được bộ nhận diện (cần Internet lần đầu)');
+    worker = await Tesseract.createWorker('eng');
+    return worker;
+  }
+  async function ocrCanvas(cv, psm){
+    const w = await getWorker();
+    await w.setParameters({ tessedit_char_whitelist:'0123456789', tessedit_pageseg_mode:String(psm) });
+    const r = await w.recognize(cv);
+    const out = [];
+    (r.data.text||'').split(/\s+/).forEach(s=>{ s = s.replace(/\D/g,''); if(s.length>=1) out.push({ s, conf:r.data.confidence||0 }); });
+    return out;
+  }
+  async function recognize(src, sw, sh, full){
+    g('mtrStatus').textContent = '⏳ Đang nhận diện chỉ số...';
+    const bands = full ? [[0,0,sw,sh,11],[sw*.08,sh*.3,sw*.84,sh*.4,7]] : [[0,0,sw,sh,7]];
+    const found = [];
+    for(const [x,y,w,h,psm] of bands){
+      for(const inv of [false,true]){
+        try{ (await ocrCanvas(prep(src,x,y,w,h,inv), psm)).forEach(o=>found.push(o)); }catch(e){ if(e.message && /Internet/.test(e.message)) throw e; }
       }
-    } catch (err) {
-      status.innerText = '❌ Không đọc được dữ liệu (Kiểm tra quyền "Anyone" của Apps Script).';
+    }
+    // gom ứng viên: ưu tiên chuỗi 3-7 chữ số, độ tin cậy cao; bỏ số 0 đứng đầu bằng Number()
+    const score = {};
+    found.forEach(o=>{ if(o.s.length<2 || o.s.length>8) return; const v = Number(o.s); if(!isFinite(v)) return; score[v] = (score[v]||0) + 1 + o.conf/100 + (o.s.length>=3?0.5:0); });
+    const cands = Object.keys(score).map(Number).sort((a,b)=>score[b]-score[a]).slice(0,5);
+    return cands;
+  }
+  async function processImage(img, w, h, full, previewURL){
+    try{
+      showResult(0, { img: previewURL, status:'⏳ Đang nhận diện chỉ số... (lần đầu có thể mất 10–20 giây để tải bộ nhận diện)' });
+      const cands = await recognize(img, w, h, full);
+      if(!cands.length){ showResult(0, { img: previewURL, status:'Không đọc được số. Hãy chụp gần, đủ sáng hoặc nhập tay.' }); return; }
+      showResult(cands[0], { img: previewURL, cands, status:`Đã nhận diện: ${nfmt(cands[0])}. Chọn số đúng bên dưới hoặc sửa lại rồi bấm Lưu.` });
+    }catch(e){ showResult(0, { img: previewURL, status:'⚠️ '+e.message }); }
+  }
+
+  /* ---- camera ---- */
+  async function startCam(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      toast('Trình duyệt/kết nối này không cho mở camera trực tiếp — chọn ảnh từ máy hoặc chụp bằng camera điện thoại.');
+      g('mtrFile').setAttribute('capture','environment'); g('mtrFile').click(); return;
+    }
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:1920} }, audio:false });
+      const v = g('mtrVideo'); v.srcObject = stream; await v.play(); show('mtrStepCam');
+    }catch(e){
+      toast('Không mở được camera ('+(e.name==='NotAllowedError'?'bạn chưa cấp quyền':e.message)+'). Hãy chọn ảnh từ máy.');
+      g('mtrFile').removeAttribute('capture'); g('mtrFile').click();
     }
   }
+  g('mtrShot').addEventListener('click', ()=>{
+    const v = g('mtrVideo'), box = g('mtrVideoBox').getBoundingClientRect(), fr = g('mtrFrame').getBoundingClientRect();
+    const vw = v.videoWidth, vh = v.videoHeight; if(!vw) return;
+    const sc = Math.max(box.width/vw, box.height/vh), offX = (vw*sc - box.width)/2, offY = (vh*sc - box.height)/2;
+    const sx = (fr.left-box.left+offX)/sc, sy = (fr.top-box.top+offY)/sc, sw = fr.width/sc, sh = fr.height/sc;
+    const prev = document.createElement('canvas'); prev.width = Math.round(sw); prev.height = Math.round(sh);
+    prev.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, prev.width, prev.height);
+    stopMedia();
+    processImage(prev, prev.width, prev.height, false, prev.toDataURL('image/jpeg',.85));
+  });
+  g('mtrFile').addEventListener('change', e=>{
+    const f = e.target.files[0]; e.target.value=''; if(!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = ()=>{
+      const c = document.createElement('canvas'), s = Math.min(1, 1600/Math.max(im.width, im.height));
+      c.width = Math.round(im.width*s); c.height = Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      processImage(c, c.width, c.height, true, c.toDataURL('image/jpeg',.7));
+    };
+    im.onerror = ()=> toast('Không đọc được file ảnh');
+    im.src = url;
+  });
 
-  function nextMonth() {
-    if (!confirm('Chốt số MỚI thành số CŨ cho tháng tiếp theo và đặt lại trạng thái "Chưa thu"?')) return;
-    const [y, m] = appData.month.split('-').map(Number);
-    const nextDate = new Date(y, m, 1);
-    const nextMonthStr = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
-    appData.month = nextMonthStr;
-    document.getElementById('billingMonth').value = nextMonthStr;
-
-    appData.rooms.forEach(r => {
-      if (r.elecNew >= r.elecOld) r.elecOld = r.elecNew;
-      if (r.waterNew >= r.waterOld) r.waterOld = r.waterNew;
-      r.paid = false;
-    });
-    saveLocal();
-    renderTable();
+  /* ---- giọng nói ---- */
+  function startVoice(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    g('mtrHeard').textContent = ''; g('mtrVoiceVal').textContent = '—';
+    show('mtrStepVoice');
+    if(!SR){ g('mtrHeard').textContent = '⚠️ Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy dùng Chrome / Edge / Safari mới nhất, hoặc nhập tay.'; return; }
   }
+  g('mtrMic').addEventListener('click', ()=>{
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR) return;
+    if(rec){ try{ rec.stop(); }catch(e){} return; }
+    rec = new SR(); rec.lang = 'vi-VN'; rec.interimResults = true; rec.maxAlternatives = 3;
+    g('mtrMic').classList.add('rec'); g('mtrHeard').textContent = '🎤 Đang nghe... hãy đọc chỉ số (VD: "một hai ba" hoặc "một trăm hai mươi ba")';
+    rec.onresult = ev=>{
+      let txt = ''; for(let i=0;i<ev.results.length;i++) txt += ev.results[i][0].transcript + ' ';
+      g('mtrHeard').textContent = '🗣 "' + txt.trim() + '"';
+      const v = parseSpokenNumber(txt); g('mtrVoiceVal').textContent = v==null ? '—' : nfmt(v); g('mtrVoiceVal').dataset.v = v==null ? '' : v;
+    };
+    rec.onerror = e=>{ g('mtrHeard').textContent = '⚠️ Lỗi micro: '+(e.error==='not-allowed'?'bạn chưa cấp quyền micro':e.error); };
+    rec.onend = ()=>{ g('mtrMic').classList.remove('rec'); rec = null; };
+    try{ rec.start(); }catch(e){ g('mtrMic').classList.remove('rec'); rec = null; }
+  });
+  g('mtrVoiceUse').addEventListener('click', ()=>{
+    const v = g('mtrVoiceVal').dataset.v; if(v==='' || v==null){ toast('Chưa nhận được số. Bấm micro và đọc lại.'); return; }
+    stopMedia(); showResult(Number(v), { status:'Số nhận diện từ giọng nói. Kiểm tra rồi bấm Lưu.' });
+  });
 
-  init();
+  /* ---- lưu / điều hướng ---- */
+  g('mtrSave').addEventListener('click', ()=>{
+    const v = parseMoney(g('mtrVal').value), f = field();
+    setMoney(f, v); f.dispatchEvent(new Event('input'));
+    closeMeter(); toast(`Đã điền ${kind==='elec'?'điện':'nước'} mới = ${nfmt(v)} vào hóa đơn. Bấm "Lưu" của phòng để chốt.`);
+  });
+  g('mtrAuto').addEventListener('click', startCam);
+  g('mtrVoice').addEventListener('click', startVoice);
+  g('mtrBrowse').addEventListener('click', ()=>{ g('mtrFile').removeAttribute('capture'); g('mtrFile').click(); });
+  g('mtrManual').addEventListener('click', ()=>{ closeMeter(); const f = field(); skipOnce = true; f.focus(); f.select && f.select(); });
+  ['mtrBack1','mtrBack2','mtrBack3'].forEach(id=> g(id).addEventListener('click', ()=>{ stopMedia(); show('mtrStep1'); }));
+  g('mtrClose').addEventListener('click', closeMeter);
+  g('meterOverlay').addEventListener('click', e=>{ if(e.target===g('meterOverlay')) closeMeter(); });
+  g('mtrAskSw').addEventListener('click', function(){ this.classList.toggle('on'); S.cfg.meterAsk = !this.classList.contains('on'); save(); const s=g('lkMeterAsk'); if(s) s.classList.toggle('on', S.cfg.meterAsk!==false); });
+  const askSw = g('lkMeterAsk');
+  if(askSw){ askSw.classList.toggle('on', S.cfg.meterAsk!==false); askSw.addEventListener('click', function(){ this.classList.toggle('on'); S.cfg.meterAsk = this.classList.contains('on'); save(); }); }
+  [['rElecNew','elec'],['rWaterNew','water']].forEach(([id,k])=>{
+    const el = g(id);
+    el.addEventListener('click', ()=>{ if(skipOnce || S.cfg.meterAsk===false || el.disabled) return; openMeter(k); });
+    el.addEventListener('blur', ()=>{ skipOnce = false; });
+  });
+  window.openMeter = openMeter;
+})();
+/* ---------------- khởi động ---------------- */applyTheme();
+loadSettingsForm();
+renderAll();
+applyI18n();
+// nếu CDN chính lỗi thì thử CDN dự phòng rồi vẽ lại biểu đồ / QR
+ensureLib('Chart').then(ok=>{ if(ok) renderCharts(); });
+ensureLib('qrcode').then(ok=>{ if(ok && document.getElementById('roomOverlay').classList.contains('on')) refreshInvoicePreview(); });
 </script>
 </body>
 </html>
